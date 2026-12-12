@@ -3,7 +3,7 @@ import React, { useEffect, useRef, useState } from "react";
 declare const __DEMO_BUILD_ID__: string;
 const BUILD_ID = typeof __DEMO_BUILD_ID__ === "string" ? __DEMO_BUILD_ID__ : "live";
 
-type PortalSurface = "mobile" | "studio" | "demo" | "ops";
+type PortalSurface = "mobile" | "lightshow" | "studio" | "demo" | "ops";
 type DevicePreset = "iphone" | "android";
 
 const SURFACE_OPTIONS: ReadonlyArray<{
@@ -12,6 +12,7 @@ const SURFACE_OPTIONS: ReadonlyArray<{
   readonly badge: string;
 }> = [
   { id: "mobile", label: "Mobile App", badge: "6 Tabs · 4 Modals" },
+  { id: "lightshow", label: "Light Show Studio", badge: "/lightshow" },
   { id: "studio", label: "WBT Studio", badge: "/studio" },
   { id: "demo", label: "Judge Mirror", badge: "/demo" },
   { id: "ops", label: "Ops Console", badge: "/ops" },
@@ -36,7 +37,7 @@ const MOBILE_SHORTCUTS: ReadonlyArray<{
 
 function readInitialSurface(): PortalSurface {
   const hash = window.location.hash.replace(/^#\/?/, "").toLowerCase();
-  if (hash === "studio" || hash === "demo" || hash === "ops" || hash === "mobile") {
+  if (hash === "lightshow" || hash === "studio" || hash === "demo" || hash === "ops" || hash === "mobile") {
     return hash;
   }
   return "mobile";
@@ -72,7 +73,7 @@ export function PortalApp(): React.ReactElement {
       }
       if (data?.type === "stagebuddy:studio-route" && typeof data.path === "string") {
         const clean = data.path.replace(/^\/+/, "");
-        if (clean === "studio" || clean === "demo" || clean === "ops") {
+        if (clean === "lightshow" || clean === "studio" || clean === "demo" || clean === "ops") {
           setSurface(clean);
           window.history.replaceState(null, "", `#${clean}`);
         }

@@ -6,6 +6,7 @@ import "../../../apps/studio-web/app/globals.css";
 import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { DemoJudgeMirror } from "../../../apps/studio-web/src/components/DemoJudgeMirror.tsx";
+import { LightshowStudioWorkspace } from "../../../apps/studio-web/src/components/LightshowStudioWorkspace.tsx";
 import { OpsConsole } from "../../../apps/studio-web/src/components/OpsConsole.tsx";
 import { StudioPreferencesProvider } from "../../../apps/studio-web/src/components/StudioPreferencesContext.tsx";
 import { SwipeDeckWorkspace } from "../../../apps/studio-web/src/components/SwipeDeckWorkspace.tsx";
@@ -25,10 +26,11 @@ try {
   // Ignore if storage unavailable
 }
 
-type StudioSurface = "studio" | "demo" | "ops";
+type StudioSurface = "lightshow" | "studio" | "demo" | "ops";
 
 function parseSurfaceFromHash(): StudioSurface {
   const clean = window.location.hash.replace(/^#\/?/, "").split("?")[0]?.toLowerCase() ?? "studio";
+  if (clean === "lightshow") return "lightshow";
   if (clean === "demo") return "demo";
   if (clean === "ops") return "ops";
   return "studio";
@@ -108,7 +110,9 @@ function StudioHostApp(): React.ReactElement {
 
   return (
     <StudioPreferencesProvider>
-      {surface === "demo" ? (
+      {surface === "lightshow" ? (
+        <LightshowStudioWorkspace initialState={opsState} initialRole="wbt_ops" roleSwitcherEnabled />
+      ) : surface === "demo" ? (
         <DemoJudgeMirror initialData={demoData} />
       ) : surface === "ops" ? (
         <OpsConsole initialState={opsState} initialRole="wbt_ops" roleSwitcherEnabled />

@@ -8,7 +8,7 @@ import type { Locale, WorkerMode } from "../lib/types.ts";
 import { useStudioPreferences } from "./StudioPreferencesContext.tsx";
 
 export interface StudioChromeProps {
-  readonly activeRoute: "studio" | "demo" | "ops";
+  readonly activeRoute: "lightshow" | "studio" | "demo" | "ops";
   readonly locale: Locale;
   readonly onLocaleChange: (next: Locale) => void;
   readonly themeMode: ThemeMode;
@@ -52,6 +52,12 @@ export function StudioChrome({
           </div>
 
           <nav className="studio-nav-row" aria-label="StageBuddy Studio Navigation">
+            <Link
+              href="/lightshow"
+              className={`pill-nav-link ${activeRoute === "lightshow" ? "active" : ""}`}
+            >
+              {copy.navLightshow}
+            </Link>
             <Link
               href="/studio"
               className={`pill-nav-link ${activeRoute === "studio" ? "active" : ""}`}

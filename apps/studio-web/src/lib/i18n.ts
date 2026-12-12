@@ -47,6 +47,7 @@ export const STUDIO_COPY = {
   ro: {
     brandName: "StageBuddy Studio",
     brandTagline: "WBT Artist Swipe Deck & Live Judge Mirror",
+    navLightshow: "Light Show /lightshow",
     navStudio: "Studio Swipe Deck",
     navDemo: "Live Demo /demo",
     navOps: "Ops Console /ops",
@@ -149,6 +150,7 @@ export const STUDIO_COPY = {
   en: {
     brandName: "StageBuddy Studio",
     brandTagline: "WBT Artist Swipe Deck & Live Judge Mirror",
+    navLightshow: "Light Show /lightshow",
     navStudio: "Studio Swipe Deck",
     navDemo: "Judge Mirror /demo",
     navOps: "Ops Console /ops",

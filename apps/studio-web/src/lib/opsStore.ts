@@ -39,6 +39,7 @@ export const OPS_COPY = {
   ro: {
     brandName: "StageBuddy Ops",
     brandTagline: "Consolă Operațională · Costinești 2026",
+    navLightshow: "Light Show /lightshow",
     navStudio: "Studio Swipe Deck",
     navDemo: "Oglindă Demo /demo",
     navOps: "Consolă Ops /ops",
@@ -75,7 +76,7 @@ export const OPS_COPY = {
     kpiEscrowLocked: "Escrow blocat",
     kpiEscrowSettled: "Escrow decontat",
     kpiLightshowPatterns: "Patternuri Light Show",
-    lightshowHeading: "4. Light Show Studio & Matrice Locație (Blitz)",
+    lightshowHeading: "Light Show Studio & Matrice Locație (Blitz)",
     lightshowSubheading:
       "Creează patternuri binare alb/negru pentru blitz-ul telefonului, litere pixelate sau forme bazate pe coordonate GPS în fața scenei. În web demo, telefonul simulează blitz-ul pe ecran.",
     lightshowPseBadge: "PSE Safe ≤ 2,5 Hz (≤ 0,5 Hz Gentle Glow) · Fără roșu saturat",
@@ -221,6 +222,7 @@ export const OPS_COPY = {
   en: {
     brandName: "StageBuddy Ops",
     brandTagline: "Operations Console · Costinesti 2026",
+    navLightshow: "Light Show /lightshow",
     navStudio: "Studio Swipe Deck",
     navDemo: "Judge Mirror /demo",
     navOps: "Ops Console /ops",
@@ -257,7 +259,7 @@ export const OPS_COPY = {
     kpiEscrowLocked: "Escrow Locked",
     kpiEscrowSettled: "Escrow Settled",
     kpiLightshowPatterns: "Light Show Patterns",
-    lightshowHeading: "4. Light Show Studio & Crowd Location Matrix (Torch)",
+    lightshowHeading: "Light Show Studio & Crowd Location Matrix (Torch)",
     lightshowSubheading:
       "Author binary white/black torch cues, pixel letters, and GPS-mapped crowd shapes in front of the stage. On the web demo, phones simulate torch flashes on screen.",
     lightshowPseBadge: "PSE Safe <= 2.5 Hz (<= 0.5 Hz Gentle Glow) · Zero saturated red",

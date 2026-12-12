@@ -320,6 +320,20 @@ Ce aduce PR #3 + ce s-a reparat la integrarea pe `main`:
   - Fix 15b (`waypointStyle.ts`): înlocuit verificarea statică din `resolveWaypointIconColor` cu detecție dinamică pe luminanță (`isLightHex`) fără literal hex brut, astfel încât simbolurile de pe pini/filtre luminoase (`exit`, `wc` și `food` pe `night_oled`) să folosească automat cerneală închisă (`colors.pinDarkInk`) cu contrast ridicat.
 
 --------------------------------------------------------------------------------
+FIX 16: EXTRAGERE "LIGHT SHOW STUDIO" CA SECȚIUNE DEDICATĂ (`/lightshow`) DUPĂ `Mobile App`
+--------------------------------------------------------------------------------
+Fișiere modificate / adăugate:
+  - `apps/studio-web/src/components/LightshowStudioWorkspace.tsx`, `apps/studio-web/app/lightshow/page.tsx`
+  - `apps/studio-web/src/components/{OpsConsole.tsx,StudioChrome.tsx}`, `apps/studio-web/src/lib/{i18n.ts,opsStore.ts}`
+  - `web-demo/src/portal/PortalApp.tsx`, `web-demo/src/studio-host/main.tsx`
+  - `apps/studio-web/tests/opsConsole.test.ts`
+
+Ce s-a schimbat:
+  - Extragere completă a panoului „Light Show Studio & Matrice Locație (Blitz)” din `OpsConsole.tsx` într-o rută și secțiune de top-level dedicată (`/lightshow`, `LightshowStudioWorkspace`), cu aceeași bară de preferințe (RO/EN, temă, rol `wbt_ops`/`admin`, reset sandbox), matrice `24×10`, generatoare text/forme, `Test Fullscreen (Dead-Pixel)` și sincronizare LIVE (`localStorage` + `BroadcastChannel`) cu ecranul mobil `Stage`.
+  - În `PortalApp.tsx`, `Light Show Studio /lightshow` este plasat imediat după `Mobile App` (înainte de `WBT Studio /studio`, `Judge Mirror /demo` și `Ops Console /ops`).
+  - Din `OpsConsole.tsx` au fost eliminate tab-ul `Light Show Studio` și cardul KPI `Patternuri Light Show` (rămân doar Venue Bundle, Food Safety și Brand Partner Escrow).
+
+--------------------------------------------------------------------------------
 CUM SE PORTĂ ÎNAPOI ÎN REPO-UL `HackStage`
 --------------------------------------------------------------------------------
 Din directorul `web-demo-hackstage`, poți inspecta exact patch-ul față de `HackStage`:

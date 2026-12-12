@@ -271,10 +271,12 @@ describe("Ops Console RO/EN parity & static invariants", () => {
     }
   });
 
-  it("verifies /ops files pass cedilla, Urmeaza, secret, and UI structure checks", () => {
+  it("verifies /ops and /lightshow files pass cedilla, Urmeaza, secret, and UI structure checks", () => {
     const ownedFiles = [
       join(STUDIO_ROOT, "app", "ops", "page.tsx"),
+      join(STUDIO_ROOT, "app", "lightshow", "page.tsx"),
       join(STUDIO_ROOT, "src", "components", "OpsConsole.tsx"),
+      join(STUDIO_ROOT, "src", "components", "LightshowStudioWorkspace.tsx"),
       join(STUDIO_ROOT, "src", "components", "OpsLightshowPanel.tsx"),
       join(STUDIO_ROOT, "src", "lib", "opsStore.ts"),
       join(STUDIO_ROOT, "src", "lib", "lightshowPatterns.ts"),
@@ -293,9 +295,20 @@ describe("Ops Console RO/EN parity & static invariants", () => {
     assert.match(consoleSource, /ops-venue-panel/);
     assert.match(consoleSource, /ops-safety-panel/);
     assert.match(consoleSource, /ops-escrow-panel/);
-    assert.match(consoleSource, /OpsLightshowPanel/);
+    assert.doesNotMatch(consoleSource, /OpsLightshowPanel/);
+    assert.doesNotMatch(consoleSource, /kpiLightshowPatterns/);
     assert.match(consoleSource, /confirm-halt-btn-/);
     assert.match(consoleSource, /clear-stall-btn-/);
+
+    const lightshowWorkspaceSource = readFileSync(
+      join(STUDIO_ROOT, "src", "components", "LightshowStudioWorkspace.tsx"),
+      "utf8",
+    );
+    assert.match(lightshowWorkspaceSource, /OpsLightshowPanel/);
+    assert.match(lightshowWorkspaceSource, /activeRoute="lightshow"/);
+
+    const lightshowPageSource = readFileSync(join(STUDIO_ROOT, "app", "lightshow", "page.tsx"), "utf8");
+    assert.match(lightshowPageSource, /LightshowStudioWorkspace/);
 
     const lightshowSource = readFileSync(join(STUDIO_ROOT, "src", "components", "OpsLightshowPanel.tsx"), "utf8");
     assert.match(lightshowSource, /ops-lightshow-panel/);
