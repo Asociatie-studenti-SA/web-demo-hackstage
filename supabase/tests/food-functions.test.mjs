@@ -94,10 +94,10 @@ describe("GET /functions/v1/food-menu (3-layer 18+ lock at render)", () => {
     assert.equal(body.mode, "sandbox");
     const slugs = body.vendors.map((v) => v.slug);
     assert.deepEqual(slugs, [...slugs].sort());
-    const wok = body.vendors.find((v) => v.slug === "dragon-wok");
-    assert.ok(wok);
-    assert.equal(wok.has_offers, true);
-    const mici = body.vendors.find((v) => v.slug === "mici-de-costinesti");
+    const kfc = body.vendors.find((v) => v.slug === "kfc");
+    assert.ok(kfc);
+    assert.equal(kfc.has_offers, true);
+    const mici = body.vendors.find((v) => v.slug === "laprovincia");
     assert.equal(mici.load_shedding, true, "wait > 35 min raises the Load Shedding strip");
 
     const vatRates = new Set(body.vendors.flatMap((v) => v.items.map((i) => i.vat_rate)));
@@ -122,8 +122,9 @@ describe("GET /functions/v1/food-menu (3-layer 18+ lock at render)", () => {
 
   test("cuisine filter narrows vendors, oferte filter keeps only offer vendors", async () => {
     const handle = createFoodMenuHandler({ backend: makeStore() });
-    const chinese = await (await handle(getRequest("?cuisine=chinezesc"))).json();
-    assert.ok(chinese.vendors.every((v) => v.cuisine === "chinezesc"));
+    const chicken = await (await handle(getRequest("?cuisine=pui"))).json();
+    assert.ok(chicken.vendors.length >= 1);
+    assert.ok(chicken.vendors.every((v) => v.cuisine === "pui"));
     const offers = await (await handle(getRequest("?cuisine=oferte"))).json();
     assert.ok(offers.vendors.every((v) => v.has_offers === true));
   });
@@ -154,8 +155,8 @@ describe("POST /functions/v1/food-order — dual VAT (Legea 141/2025)", () => {
     const { status, body } = await placeOrder(
       store,
       {
-        vendor_id: "vendor-dragon-wok",
-        items: [{ menu_item_id: "item-wok-noodles", quantity: 2 }],
+        vendor_id: "vendor-kfc",
+        items: [{ menu_item_id: "item-kfc-bucket", quantity: 2 }],
         payment_rail: "wristband",
       },
       "user-adult",
@@ -174,8 +175,8 @@ describe("POST /functions/v1/food-order — 18+ lock (Legea 61/1991 & 42/2024)",
     const { status, body } = await placeOrder(
       makeStore(),
       {
-        vendor_id: "vendor-mici-de-costinesti",
-        items: [{ menu_item_id: "item-mici-beer", quantity: 1 }],
+        vendor_id: "vendor-laprovincia",
+        items: [{ menu_item_id: "item-laprovincia-beer", quantity: 1 }],
         payment_rail: "card",
       },
       "user-minor",
@@ -189,8 +190,8 @@ describe("POST /functions/v1/food-order — 18+ lock (Legea 61/1991 & 42/2024)",
     const { status, body } = await placeOrder(
       makeStore(),
       {
-        vendor_id: "vendor-dragon-wok",
-        items: [{ menu_item_id: "item-wok-energy", quantity: 1 }],
+        vendor_id: "vendor-takis",
+        items: [{ menu_item_id: "item-takis-energy", quantity: 1 }],
         payment_rail: "card",
       },
       "user-minor",
@@ -207,8 +208,8 @@ describe("POST /functions/v1/food-order — 18+ lock (Legea 61/1991 & 42/2024)",
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          vendor_id: "vendor-dragon-wok",
-          items: [{ menu_item_id: "item-wok-energy", quantity: 1 }],
+          vendor_id: "vendor-takis",
+          items: [{ menu_item_id: "item-takis-energy", quantity: 1 }],
           payment_rail: "card",
         }),
       }),
@@ -220,8 +221,8 @@ describe("POST /functions/v1/food-order — 18+ lock (Legea 61/1991 & 42/2024)",
     const { status, body } = await placeOrder(
       makeStore(),
       {
-        vendor_id: "vendor-mici-de-costinesti",
-        items: [{ menu_item_id: "item-mici-beer", quantity: 1 }],
+        vendor_id: "vendor-laprovincia",
+        items: [{ menu_item_id: "item-laprovincia-beer", quantity: 1 }],
         payment_rail: "card",
       },
       "user-adult",
@@ -237,8 +238,8 @@ describe("POST /functions/v1/food-order — 1 order = 1 vendor", () => {
     const { status, body } = await placeOrder(
       makeStore(),
       {
-        vendor_id: "vendor-dragon-wok",
-        items: [{ menu_item_id: "item-mici-plate", quantity: 1 }],
+        vendor_id: "vendor-kfc",
+        items: [{ menu_item_id: "item-laprovincia-mici", quantity: 1 }],
         payment_rail: "card",
       },
       "user-adult",
@@ -254,8 +255,8 @@ describe("POST /functions/v1/food-order — dual payment rail", () => {
     const { body } = await placeOrder(
       makeStore(),
       {
-        vendor_id: "vendor-dragon-wok",
-        items: [{ menu_item_id: "item-wok-noodles", quantity: 1 }],
+        vendor_id: "vendor-kfc",
+        items: [{ menu_item_id: "item-kfc-bucket", quantity: 1 }],
         payment_rail: "card",
       },
       "user-adult",
@@ -271,8 +272,8 @@ describe("POST /functions/v1/food-order — dual payment rail", () => {
     const { body } = await placeOrder(
       store,
       {
-        vendor_id: "vendor-dragon-wok",
-        items: [{ menu_item_id: "item-wok-noodles", quantity: 1 }],
+        vendor_id: "vendor-kfc",
+        items: [{ menu_item_id: "item-kfc-bucket", quantity: 1 }],
         payment_rail: "wristband",
       },
       "user-adult",
@@ -291,8 +292,8 @@ describe("POST /functions/v1/food-order — dual payment rail", () => {
     await placeOrder(
       store,
       {
-        vendor_id: "vendor-dragon-wok",
-        items: [{ menu_item_id: "item-wok-noodles", quantity: 20 }],
+        vendor_id: "vendor-kfc",
+        items: [{ menu_item_id: "item-kfc-bucket", quantity: 20 }],
         payment_rail: "wristband",
       },
       "user-adult",
@@ -301,8 +302,8 @@ describe("POST /functions/v1/food-order — dual payment rail", () => {
     const second = await placeOrder(
       store,
       {
-        vendor_id: "vendor-dragon-wok",
-        items: [{ menu_item_id: "item-wok-noodles", quantity: 20 }],
+        vendor_id: "vendor-kfc",
+        items: [{ menu_item_id: "item-kfc-bucket", quantity: 20 }],
         payment_rail: "wristband",
       },
       "user-adult",
@@ -319,8 +320,8 @@ describe("118-byte Ed25519 White Island QR", () => {
     const { body } = await placeOrder(
       store,
       {
-        vendor_id: "vendor-dragon-wok",
-        items: [{ menu_item_id: "item-wok-noodles", quantity: 1 }],
+        vendor_id: "vendor-kfc",
+        items: [{ menu_item_id: "item-kfc-bucket", quantity: 1 }],
         payment_rail: "wristband",
       },
       "user-adult",
@@ -346,8 +347,8 @@ describe("118-byte Ed25519 White Island QR", () => {
     const { body } = await placeOrder(
       store,
       {
-        vendor_id: "vendor-dragon-wok",
-        items: [{ menu_item_id: "item-wok-noodles", quantity: 1 }],
+        vendor_id: "vendor-kfc",
+        items: [{ menu_item_id: "item-kfc-bucket", quantity: 1 }],
         payment_rail: "wristband",
       },
       "user-adult",
@@ -361,10 +362,10 @@ describe("118-byte Ed25519 White Island QR", () => {
 });
 
 describe("POST /functions/v1/food-qr-redeem — lane/nonce double-pickup", () => {
-  async function issueOrder(store, item = "item-wok-noodles") {
+  async function issueOrder(store, item = "item-kfc-bucket") {
     const { body } = await placeOrder(
       store,
-      { vendor_id: "vendor-dragon-wok", items: [{ menu_item_id: item, quantity: 1 }], payment_rail: "wristband" },
+      { vendor_id: "vendor-kfc", items: [{ menu_item_id: item, quantity: 1 }], payment_rail: "wristband" },
       "user-adult",
       "18_PLUS_VERIFIED",
     );
@@ -412,7 +413,7 @@ describe("POST /functions/v1/food-qr-redeem — lane/nonce double-pickup", () =>
     const store = makeStore();
     const { body: order } = await placeOrder(
       store,
-      { vendor_id: "vendor-mici-de-costinesti", items: [{ menu_item_id: "item-mici-beer", quantity: 1 }], payment_rail: "wristband" },
+      { vendor_id: "vendor-laprovincia", items: [{ menu_item_id: "item-laprovincia-beer", quantity: 1 }], payment_rail: "wristband" },
       "user-adult",
       "18_PLUS_VERIFIED",
     );
@@ -449,7 +450,7 @@ describe("POST /functions/v1/food-safety-report — Art. 9 gate + 3-signal outbr
   async function completeOrder(store, userId) {
     const { body } = await placeOrder(
       store,
-      { vendor_id: "vendor-dragon-wok", items: [{ menu_item_id: "item-wok-noodles", quantity: 1 }], payment_rail: "card" },
+      { vendor_id: "vendor-kfc", items: [{ menu_item_id: "item-kfc-bucket", quantity: 1 }], payment_rail: "card" },
       userId,
       "18_PLUS_VERIFIED",
     );
@@ -462,7 +463,7 @@ describe("POST /functions/v1/food-safety-report — Art. 9 gate + 3-signal outbr
     const store = makeStore();
     const { body } = await placeOrder(
       store,
-      { vendor_id: "vendor-dragon-wok", items: [{ menu_item_id: "item-wok-noodles", quantity: 1 }], payment_rail: "wristband" },
+      { vendor_id: "vendor-kfc", items: [{ menu_item_id: "item-kfc-bucket", quantity: 1 }], payment_rail: "wristband" },
       "user-adult",
       "18_PLUS_VERIFIED",
     );
@@ -544,7 +545,7 @@ describe("RO/EN copy is comma-below Romanian (zero Turkish cedillas)", () => {
     const orderId = await (async () => {
       const { body } = await placeOrder(
         store,
-        { vendor_id: "vendor-dragon-wok", items: [{ menu_item_id: "item-wok-noodles", quantity: 1 }], payment_rail: "wristband" },
+        { vendor_id: "vendor-kfc", items: [{ menu_item_id: "item-kfc-bucket", quantity: 1 }], payment_rail: "wristband" },
         "user-adult",
         "18_PLUS_VERIFIED",
       );

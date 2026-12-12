@@ -68,6 +68,7 @@ import {
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const FOOD_FEATURE_DIR = path.resolve(__dirname, "../src/features/food");
+const BRANDS_DIR = path.resolve(__dirname, "../../../web-demo/public/brands");
 const FOOD_SCREEN = path.resolve(__dirname, "../app/(tabs)/food.tsx");
 const HASH = String.fromCharCode(35);
 const DEPRECATED_AV_PKG = `expo-${"av"}`;
@@ -133,7 +134,7 @@ test("Static source invariants: StyleSheet.create + shared tokens, FlashList v2,
 });
 
 test("Page 1 discovery, cuisine pills, #4A2552 promo tiles, and >=35m Load Shedding strip", () => {
-  assert.deepEqual([...FOOD_CUISINE_FILTERS], ["oferte", "chinezesc", "traditional", "vegan"]);
+  assert.deepEqual([...FOOD_CUISINE_FILTERS], ["oferte", "pui", "mexican", "traditional", "snacks"]);
   const ro = getFoodCopy("ro");
   assert.equal(ro.title, "Mâncare");
   assert.equal(ro.searchPlaceholder, "Caută restaurant sau preparat");
@@ -151,11 +152,17 @@ test("Page 1 discovery, cuisine pills, #4A2552 promo tiles, and >=35m Load Shedd
 
   const offers = filterVendors(vendors, { query: "", cuisine: "oferte" });
   assert.ok(offers.length >= 2);
-  const chinese = filterVendors(vendors, { query: "wok", cuisine: "chinezesc" });
-  assert.equal(chinese.length, 1);
-  assert.equal(chinese[0].slug, "dragon-wok");
+  const chicken = filterVendors(vendors, { query: "kfc", cuisine: "pui" });
+  assert.equal(chicken.length, 1);
+  assert.equal(chicken[0].slug, "kfc");
+  assert.equal(filterVendors(vendors, { query: "", cuisine: "pui" }).length, 2);
 
-  const stalled = vendors.find((v) => v.slug === "mici-de-costinesti");
+  for (const v of vendors) {
+    assert.match(v.logo_url, /^\.\/brands\/[a-z-]+\.png$/);
+    assert.ok(fs.existsSync(path.join(BRANDS_DIR, path.basename(v.logo_url))), `missing logo for ${v.name}`);
+  }
+
+  const stalled = vendors.find((v) => v.slug === "laprovincia");
   assert.ok(stalled && stalled.wait_minutes >= 35);
   assert.equal(shouldShowLoadShedding(stalled), true);
 
@@ -169,12 +176,12 @@ test("Page 1 discovery, cuisine pills, #4A2552 promo tiles, and >=35m Load Shedd
 test("3-layer 18+ lock blocks BOTH alcohol AND energy drinks for minors and unverified Guests", () => {
   const store = new FoodSandboxStore();
   const minorVendors = store.getMenu({ is_adult_18_plus: false });
-  const dragonWokMinor = minorVendors.find((v) => v.slug === "dragon-wok")!;
-  const miciMinor = minorVendors.find((v) => v.slug === "mici-de-costinesti")!;
+  const takisMinor = minorVendors.find((v) => v.slug === "takis")!;
+  const miciMinor = minorVendors.find((v) => v.slug === "laprovincia")!;
 
-  const energyDrink = dragonWokMinor.items.find((i) => i.is_energy_drink)!;
+  const energyDrink = takisMinor.items.find((i) => i.is_energy_drink)!;
   const craftBeer = miciMinor.items.find((i) => i.is_alcohol)!;
-  const noodles = dragonWokMinor.items.find((i) => !i.is_alcohol && !i.is_energy_drink)!;
+  const noodles = takisMinor.items.find((i) => !i.is_alcohol && !i.is_energy_drink)!;
 
   // Layer 1: Menu render & cart lock
   assert.equal(isItemAgeLocked(energyDrink, false), true);
@@ -182,7 +189,7 @@ test("3-layer 18+ lock blocks BOTH alcohol AND energy drinks for minors and unve
   assert.equal(isItemAgeLocked(noodles, false), false);
 
   const empty = createEmptyCart();
-  const energyAttempt = addToCart(empty, dragonWokMinor, energyDrink, false);
+  const energyAttempt = addToCart(empty, takisMinor, energyDrink, false);
   assert.deepEqual(energyAttempt, { status: "age_locked", reason: "AGE_18_REQUIRED" });
 
   const beerAttempt = addToCart(empty, miciMinor, craftBeer, false);
@@ -195,7 +202,7 @@ test("3-layer 18+ lock blocks BOTH alcohol AND energy drinks for minors and unve
         userId: "usr_minor",
         customerFirstName: "ALEX",
         claims: { is_adult_18_plus: false },
-        vendorId: dragonWokMinor.id,
+        vendorId: takisMinor.id,
         lines: [{ item: energyDrink, quantity: 1 }],
         paymentRail: "wristband",
         printFiscalReceipt: false,
@@ -205,7 +212,7 @@ test("3-layer 18+ lock blocks BOTH alcohol AND energy drinks for minors and unve
 
   // Adult 18+ unlocks both and sets Layer 3 age_check_required bit on QR order
   const adultVendors = store.getMenu({ is_adult_18_plus: true });
-  const miciAdult = adultVendors.find((v) => v.slug === "mici-de-costinesti")!;
+  const miciAdult = adultVendors.find((v) => v.slug === "laprovincia")!;
   const adultBeer = miciAdult.items.find((i) => i.is_alcohol)!;
   assert.equal(isItemAgeLocked(adultBeer, true), false);
 
@@ -224,8 +231,8 @@ test("3-layer 18+ lock blocks BOTH alcohol AND energy drinks for minors and unve
 test("1-order = 1-vendor atomicity prompts cleanly on cross-vendor add and blocks multi-vendor orders", () => {
   const store = new FoodSandboxStore();
   const vendors = store.getMenu({ is_adult_18_plus: true });
-  const dragonWok = vendors.find((v) => v.slug === "dragon-wok")!;
-  const mici = vendors.find((v) => v.slug === "mici-de-costinesti")!;
+  const dragonWok = vendors.find((v) => v.slug === "kfc")!;
+  const mici = vendors.find((v) => v.slug === "laprovincia")!;
 
   const wokNoodles = dragonWok.items[0];
   const miciPlate = mici.items[0];
@@ -237,7 +244,7 @@ test("1-order = 1-vendor atomicity prompts cleanly on cross-vendor add and block
   const conflict = addToCart(step1.cart, mici, miciPlate, true);
   assert.equal(conflict.status, "vendor_conflict");
   if (conflict.status === "vendor_conflict") {
-    assert.equal(conflict.currentVendorName, "Dragon Wok");
+    assert.equal(conflict.currentVendorName, "KFC");
   }
 
   const switched = confirmVendorSwitch(mici, miciPlate, true);
@@ -258,7 +265,7 @@ test("Dual VAT (11%/21%), Dual Pay (Wristband 0 RON fee vs Card 180s void), and 
 
   const store = new FoodSandboxStore();
   const vendors = store.getMenu({ is_adult_18_plus: true });
-  const dragonWok = vendors.find((v) => v.slug === "dragon-wok")!;
+  const dragonWok = vendors.find((v) => v.slug === "kfc")!;
   const noodles = dragonWok.items.find((i) => i.vat_rate === 11)!;
   const energy = dragonWok.items.find((i) => i.vat_rate === 21)!;
 
@@ -309,7 +316,7 @@ test("Dual VAT (11%/21%), Dual Pay (Wristband 0 RON fee vs Card 180s void), and 
 test("White Island 118B 45x45 QR stays #000 on #FFFFFF with >=4-mod quiet zone & float brightness restore", async () => {
   const store = new FoodSandboxStore();
   const vendors = store.getMenu({ is_adult_18_plus: true });
-  const dragonWok = vendors.find((v) => v.slug === "dragon-wok")!;
+  const dragonWok = vendors.find((v) => v.slug === "kfc")!;
   const order = store.placeOrder({
     userId: "usr_adult",
     customerFirstName: "IOANA",
