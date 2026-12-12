@@ -151,7 +151,7 @@ const ARTIST_CATALOG: Readonly<Record<string, ArtistCatalogEntry>> = {
   },
   "set-mgk": {
     artist: {
-      id: "art-mgk666",
+      id: "art-mgk",
       name: "MGK",
       cutoutUrl:
         "https://cdn-images.dzcdn.net/images/cover/93b3c7e71e0b47daf45739ebc808063b/500x500-000000-80-0-0.jpg",

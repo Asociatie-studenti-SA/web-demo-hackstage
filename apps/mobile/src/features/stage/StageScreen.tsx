@@ -76,6 +76,7 @@ export function StageScreen({
     const syncFromStorage = () => {
       setActivePattern(resolveActiveArtistPattern(liveSet.artist.id));
     };
+    syncFromStorage();
     const onStorage = (event: StorageEvent) => {
       if (event.key === LIGHTSHOW_STORAGE_KEY) {
         syncFromStorage();

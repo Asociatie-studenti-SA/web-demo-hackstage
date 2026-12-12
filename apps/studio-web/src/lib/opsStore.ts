@@ -80,7 +80,7 @@ export const OPS_COPY = {
       "Creează patternuri binare alb/negru pentru blitz-ul telefonului, litere pixelate sau forme bazate pe coordonate GPS în fața scenei. În web demo, telefonul simulează blitz-ul pe ecran.",
     lightshowPseBadge: "PSE Safe ≤ 2,5 Hz (≤ 0,5 Hz Gentle Glow) · Fără roșu saturat",
     lightshowArtistLabel: "Artist lineup Costinești (fix 4 artiști)",
-    lightshowLiveBadge: "LIVE ACUM",
+    lightshowLiveBadge: "LIVE NOW",
     lightshowLibraryTitle: "Patternuri salvate pentru artist",
     lightshowNewBtn: "+ Pattern nou",
     lightshowDuplicateBtn: "Duplică",

@@ -220,14 +220,17 @@ export function LightshowOverlay({
                 style={[
                   styles.sectorBtn,
                   {
-                    borderColor: tokens.brand.orchidEnd,
-                    backgroundColor: sectorPickerOpen
-                      ? tokens.brand.orchidStart
-                      : colorWithAlpha(blitz.on, 0.1)
+                    borderColor: blitz.on,
+                    backgroundColor: sectorPickerOpen ? blitz.on : blitz.off
                   }
                 ]}
               >
-                <Text style={[styles.sectorBtnText, { color: blitz.on }]}>
+                <Text
+                  style={[
+                    styles.sectorBtnText,
+                    { color: sectorPickerOpen ? blitz.off : blitz.on }
+                  ]}
+                >
                   {copy.patternSectorLabel} R{sector.row + 1}·C{sector.col + 1}
                 </Text>
               </Pressable>
@@ -262,9 +265,9 @@ export function LightshowOverlay({
                               ? blitz.on
                               : colorWithAlpha(blitz.on, 0.16),
                             borderColor: isSelected
-                              ? tokens.brand.orchidEnd
+                              ? blitz.on
                               : colorWithAlpha(blitz.off, 0.4),
-                            borderWidth: isSelected ? 1.5 : 0.5
+                            borderWidth: isSelected ? 2 : 0.5
                           }
                         ]}
                       />

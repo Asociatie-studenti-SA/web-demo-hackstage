@@ -440,4 +440,8 @@ test("selecting an Urmează artist swaps hero set, tracks, and highlights the LI
     ["set-velea", "set-mgk", "set-carlas"]
   );
   assert.ok(restored.every((e) => !e.isLive));
+
+  const mgkSet = store.getSetById("set-mgk");
+  assert.equal(mgkSet.artist.id, "art-mgk");
+  assert.equal(resolveActiveArtistPattern(mgkSet.artist.id).id, "pat-mgk-strobe");
 });
