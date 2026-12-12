@@ -110,6 +110,14 @@ export function resolveMosaicPalette(
   };
 }
 
+/** Pure monochrome black/white blitz simulation palette derived from shared tokens (zero raw hex). */
+export function resolveBlitzPalette(): { readonly off: string; readonly on: string } {
+  return {
+    off: THEMES.sunlight_hbm.bg.canvas,
+    on: THEMES.sunlight_hbm.text.primary
+  };
+}
+
 /** Border widths follow the Sunlight HBM 1.5px rule, 1px elsewhere. */
 export function resolveBorderWidth(mode: ThemeMode): number {
   return mode === "sunlight_hbm" ? 1.5 : 1;

@@ -34,6 +34,7 @@ import {
 } from "../src/features/stage/weather.ts";
 import {
   colorWithAlpha,
+  resolveBlitzPalette,
   resolveMosaicPalette,
   resolveStageInks,
   getStageTokens
@@ -250,6 +251,12 @@ test("safe mosaic palette contains exactly the five non-red swatches from tokens
   for (const value of Object.values(palette)) {
     assert.ok(!bannedReds.has(value.toUpperCase()), `mosaic must not emit saturated red ${value}`);
   }
+});
+
+test("blitz lightshow palette is strictly monochrome black and white", () => {
+  const blitz = resolveBlitzPalette();
+  assert.equal(blitz.off.toUpperCase(), `${HASH}000000`);
+  assert.equal(blitz.on.toUpperCase(), `${HASH}FFFFFF`);
 });
 
 test("torch yields to active recording, thermal throttle, and Gentle Glow", () => {

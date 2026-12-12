@@ -4,7 +4,7 @@ STAGEBUDDY — LISTA FIXURILOR DE PORTAT ULTERIOR IN REPO-UL ORIGINAL HACKSTAGE
 Repo Demo        : https://github.com/Asociatie-studenti-SA/web-demo-hackstage
 Repo Original    : https://github.com/Asociatie-studenti-SA/HackStage (neatins)
 Data             : 2026-12-12
-Teste verificate : check-invariants OK (6/6), Node 683/683 pass, Python 92/92 pass
+Teste verificate : check-invariants OK (6/6), Node 684/684 pass, Python 92/92 pass
 
 Acest fișier documentează toate modificările aplicate în `web-demo-hackstage`
 (exclusiv în acest repo), astfel încât să poată fi aplicate curat și în
@@ -156,6 +156,38 @@ Fișiere modificate:
       `Mod Nocturn` -> `Night OLED`, `Mod Soare` -> `Sunlight Mode`,
       `Coadă selecție WBT & Artist Manager` -> `WBT & Artist Manager Swipe Deck`,
       `Scor utilizabilitate` -> `Usability Score`, `Siguranță PR: CURAT` -> `PR Safety: CLEAN`.
+
+--------------------------------------------------------------------------------
+FIX 7: HARTA OFICIALĂ NIBIRU 2026 PE FUNDALUL "HARTĂ" (FĂRĂ CASETE DE ZONE)
+--------------------------------------------------------------------------------
+Fișiere modificate / adăugate:
+  - `apps/mobile/app/(tabs)/map.tsx`
+  - `web-demo/public/harta-nibiru-2026.webp` (https://nibiru.net/harta/harta-oficiala-2026-v2.webp)
+
+Ce s-a făcut:
+  - Înlocuit basemap-ul abstract cu harta oficială Nibiru 2026 (`3840x2016`,
+    raport `1200x630` în `mapWorld`) salvată local ca `./harta-nibiru-2026.webp`,
+    astfel încât pan/drag și zoom-ul (`+` / `-` / `⌖`) mișcă și măresc harta
+    reală sincronizat cu pinii și traseul punctat SVG.
+  - Eliminate complet casetele mov `VENUE_ZONES` (`projectZoneRect` șters) și
+    ascuns stratul de ceață când `Storm Mode` este oprit, pentru vizibilitate
+    completă a hărții Nibiru.
+
+--------------------------------------------------------------------------------
+FIX 8: LIGHT SHOW STRICT ALB-NEGRU (SIMULARE BLITZ CAMERĂ)
+--------------------------------------------------------------------------------
+Fișiere modificate:
+  - `apps/mobile/src/features/stage/tokensAdapter.ts`
+  - `apps/mobile/src/features/stage/LightshowOverlay.tsx`
+  - `apps/mobile/tests/stage-screen.test.ts`
+
+Ce s-a făcut:
+  - Adăugat `resolveBlitzPalette()` din token-uri partajate (`#000000` OFF /
+    `#FFFFFF` ON, zero `#hex` brut în surse).
+  - Rescris `LightshowOverlay.tsx` să folosească exclusiv negru și alb (fără
+    violet, coral, cyan sau alte culori), simulând blitz-ul real al telefonului.
+  - Modul standard pulsează binar negru ↔ alb (`<= 2.5 Hz`); butonul integrat
+    `Gentle Glow` (alb-negru) comută pe tranziție lină alb-negru (`<= 0.5 Hz`).
 
 --------------------------------------------------------------------------------
 CUM SE PORTĂ ÎNAPOI ÎN REPO-UL `HackStage`

@@ -1,5 +1,5 @@
-import React, { useEffect, useRef } from "react";
-import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import React, { useEffect, useRef, useState } from "react";
+import { Modal, Pressable, StyleSheet, Text, View, type GestureResponderEvent } from "react-native";
 import Animated, {
   ReduceMotion,
   useAnimatedStyle,
@@ -8,9 +8,9 @@ import Animated, {
   withTiming
 } from "react-native-reanimated";
 import type { StageCopy } from "./i18n";
-import { BrightnessGuard, type PreparedCue } from "./lightshow";
+import { BrightnessGuard, clampFlashHz, type PreparedCue } from "./lightshow";
 import { expoBrightnessController } from "./expoAdapters";
-import { resolveMosaicPalette, resolveStageInks, type ThemeMode, type ThemeTokens } from "./tokensAdapter";
+import { resolveBlitzPalette, type ThemeMode, type ThemeTokens } from "./tokensAdapter";
 
 export interface LightshowOverlayProps {
   readonly cue: PreparedCue | null;
@@ -21,28 +21,30 @@ export interface LightshowOverlayProps {
 }
 
 /**
- * Full-screen safe-mosaic lightshow fallback. The pulse period is derived from
- * the already-clamped effective frequency, so the overlay can never exceed
- * 2.5 Hz (0.5 Hz in Gentle Glow), and every colour is a safe non-red swatch.
+ * Full-screen monochrome black/white blitz simulator. Simulates a camera
+ * torch flash strictly with pure black (off) and pure white (on), clamped
+ * <= 2.5 Hz (<= 0.5 Hz smooth pulse in Gentle Glow).
  */
 export function LightshowOverlay({
   cue,
   copy,
-  themeMode,
-  tokens,
   onClose
 }: LightshowOverlayProps) {
-  const inks = resolveStageInks(themeMode, tokens);
-  const palette = resolveMosaicPalette(themeMode, tokens);
+  const blitz = resolveBlitzPalette();
+  const [gentleGlow, setGentleGlow] = useState(false);
   const progress = useSharedValue(0);
   const brightnessGuardRef = useRef(new BrightnessGuard(expoBrightnessController));
 
-  const hz = cue?.effectiveHz ?? 0;
-  const halfPeriodMs = hz > 0 ? 1000 / (hz * 2) : 0;
+  useEffect(() => {
+    setGentleGlow(Boolean(cue && cue.effectiveHz > 0 && cue.effectiveHz <= 0.5));
+  }, [cue]);
+
+  const effectiveHz = cue ? clampFlashHz(cue.effectiveHz, gentleGlow) : 0;
+  const halfPeriodMs = effectiveHz > 0 ? 1000 / (effectiveHz * 2) : 0;
 
   useEffect(() => {
     const guard = brightnessGuardRef.current;
-    if (!cue || hz <= 0) {
+    if (!cue || effectiveHz <= 0) {
       progress.value = 0;
       void guard.exit();
       return;
@@ -59,27 +61,61 @@ export function LightshowOverlay({
     return () => {
       void guard.exit();
     };
-  }, [cue, halfPeriodMs, hz, progress]);
+  }, [cue, effectiveHz, halfPeriodMs, progress]);
 
-  const swatches = cue ? cue.swatches.map((name) => palette[name]) : [];
+  const flashStyle = useAnimatedStyle(() => ({
+    backgroundColor: blitz.on,
+    opacity: gentleGlow ? progress.value : progress.value >= 0.65 ? 1 : 0
+  }));
 
-  const animatedStyle = useAnimatedStyle(() => {
-    if (swatches.length === 0) {
-      return { backgroundColor: tokens.brand.plum };
-    }
-    const index = Math.min(
-      swatches.length - 1,
-      Math.floor(progress.value * swatches.length)
-    );
-    return { backgroundColor: swatches[index] };
-  });
+  const handleToggleGentleGlow = (event?: GestureResponderEvent) => {
+    event?.stopPropagation?.();
+    setGentleGlow((prev) => !prev);
+  };
 
   return (
     <Modal visible={cue !== null} animationType="fade" onRequestClose={onClose}>
-      <Pressable style={styles.fill} onPress={onClose} accessibilityRole="button">
-        <Animated.View style={[styles.fill, animatedStyle]} />
-        <View style={styles.caption}>
-          <Text style={[styles.captionText, { color: inks.onDarkSurface }]}>
+      <Pressable
+        style={[styles.fill, { backgroundColor: blitz.off }]}
+        onPress={onClose}
+        accessibilityRole="button"
+      >
+        <Animated.View style={[StyleSheet.absoluteFill, flashStyle]} pointerEvents="none" />
+        <View
+          style={[
+            styles.hudCard,
+            { backgroundColor: blitz.off, borderColor: blitz.on }
+          ]}
+        >
+          <View style={styles.hudRow}>
+            <Text style={[styles.hudTitle, { color: blitz.on }]}>
+              {gentleGlow
+                ? `${copy.gentleGlow.toUpperCase()} · ${effectiveHz.toFixed(1)} Hz`
+                : `BLITZ · ${effectiveHz.toFixed(1)} Hz`}
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ selected: gentleGlow }}
+              onPress={handleToggleGentleGlow}
+              style={[
+                styles.gentleBtn,
+                {
+                  borderColor: blitz.on,
+                  backgroundColor: gentleGlow ? blitz.on : blitz.off
+                }
+              ]}
+            >
+              <Text
+                style={[
+                  styles.gentleBtnText,
+                  { color: gentleGlow ? blitz.off : blitz.on }
+                ]}
+              >
+                {copy.gentleGlow}
+              </Text>
+            </Pressable>
+          </View>
+          <Text style={[styles.captionText, { color: blitz.on }]}>
             {copy.lightshowSafety}
           </Text>
         </View>
@@ -92,15 +128,39 @@ const styles = StyleSheet.create({
   fill: {
     flex: 1
   },
-  caption: {
+  hudCard: {
     position: "absolute",
-    left: 0,
-    right: 0,
-    bottom: 48,
+    alignSelf: "center",
+    bottom: 36,
+    borderRadius: 16,
+    borderWidth: 1.5,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    gap: 8,
     alignItems: "center"
   },
+  hudRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12
+  },
+  hudTitle: {
+    fontSize: 12,
+    fontWeight: "800",
+    letterSpacing: 0.6
+  },
+  gentleBtn: {
+    borderRadius: 999,
+    borderWidth: 1,
+    paddingHorizontal: 10,
+    paddingVertical: 4
+  },
+  gentleBtnText: {
+    fontSize: 11,
+    fontWeight: "700"
+  },
   captionText: {
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: "700"
   }
 });

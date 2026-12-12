@@ -8,6 +8,7 @@ import {
   View,
   type LayoutChangeEvent,
 } from "react-native";
+import { Image } from "expo-image";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Line, Polyline } from "react-native-svg";
@@ -21,7 +22,6 @@ import {
   VENUE_CENTER,
   VENUE_POIS,
   VENUE_WALK_EDGES,
-  VENUE_ZONES,
   assertSafetyAboveFog,
   buildShareCard,
   canShareFogCard,
@@ -68,37 +68,21 @@ import type { Locale, ThemeMode } from "../../../../packages/shared/src/index.ts
 /** Demo flag for the Indoor Walk Simulator; production builds read `__DEV__`. */
 const DEMO_SIMULATOR_ENABLED = false;
 
-const MAP_WORLD_SIZE = 640;
+const NIBIRU_MAP_URI = "./harta-nibiru-2026.webp";
+const MAP_WORLD_WIDTH = 1200;
+const MAP_WORLD_HEIGHT = 630;
 const MIN_LNG = 28.636;
 const MAX_LNG = 28.6402;
 const MIN_LAT = 43.9502;
 const MAX_LAT = 43.9538;
 
 function projectLatLng(point: LatLng): { readonly x: number; readonly y: number } {
-  const x = ((point.lng - MIN_LNG) / (MAX_LNG - MIN_LNG)) * (MAP_WORLD_SIZE - 120) + 60;
-  const y = (1 - (point.lat - MIN_LAT) / (MAX_LAT - MIN_LAT)) * (MAP_WORLD_SIZE - 160) + 80;
+  const x = ((point.lng - MIN_LNG) / (MAX_LNG - MIN_LNG)) * 560 + 500;
+  const y = (1 - (point.lat - MIN_LAT) / (MAX_LAT - MIN_LAT)) * 400 + 120;
   return { x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10 };
 }
 
-function projectZoneRect(polygon: readonly LatLng[]) {
-  let minX = Number.POSITIVE_INFINITY;
-  let maxX = Number.NEGATIVE_INFINITY;
-  let minY = Number.POSITIVE_INFINITY;
-  let maxY = Number.NEGATIVE_INFINITY;
-  for (const pt of polygon) {
-    const projected = projectLatLng(pt);
-    minX = Math.min(minX, projected.x);
-    maxX = Math.max(maxX, projected.x);
-    minY = Math.min(minY, projected.y);
-    maxY = Math.max(maxY, projected.y);
-  }
-  return {
-    left: Math.round(minX),
-    top: Math.round(minY),
-    width: Math.max(88, Math.round(maxX - minX)),
-    height: Math.max(64, Math.round(maxY - minY)),
-  };
-}
+const INITIAL_VENUE_CENTER_PT = projectLatLng(VENUE_CENTER);
 
 const NODE_COORDS = new Map<string, { readonly x: number; readonly y: number }>(
   VENUE_POIS.map((poi) => [poi.walkNodeId, projectLatLng(poi.position)]),
@@ -187,9 +171,12 @@ export default function MapScreen({
   const [searchQuery, setSearchQuery] = useState("");
   const [edgeZoom, setEdgeZoom] = useState<EdgeZoomState>(() => createEdgeZoomState(0));
   const [canvasSize, setCanvasSize] = useState({ width: 390, height: 760 });
-  const [panOffset, setPanOffset] = useState({ x: -125, y: 12 });
+  const [panOffset, setPanOffset] = useState({
+    x: Math.round(390 / 2 - INITIAL_VENUE_CENTER_PT.x),
+    y: Math.round(760 * 0.44 - INITIAL_VENUE_CENTER_PT.y),
+  });
   const [shareToast, setShareToast] = useState<string | null>(null);
-  const panStartRef = useRef({ x: -125, y: 12 });
+  const panStartRef = useRef(panOffset);
   const panOffsetRef = useRef(panOffset);
   panOffsetRef.current = panOffset;
   const nowRef = useRef<number>(Date.now());
@@ -203,9 +190,10 @@ export default function MapScreen({
     (worldPt: { readonly x: number; readonly y: number }, scale = zoomScale) => {
       const viewCenterX = canvasSize.width / 2;
       const viewCenterY = canvasSize.height * 0.44;
-      const worldCenter = MAP_WORLD_SIZE / 2;
-      const nextX = Math.round(viewCenterX - worldCenter - (worldPt.x - worldCenter) * scale);
-      const nextY = Math.round(viewCenterY - worldCenter - (worldPt.y - worldCenter) * scale);
+      const worldCenterX = MAP_WORLD_WIDTH / 2;
+      const worldCenterY = MAP_WORLD_HEIGHT / 2;
+      const nextX = Math.round(viewCenterX - worldCenterX - (worldPt.x - worldCenterX) * scale);
+      const nextY = Math.round(viewCenterY - worldCenterY - (worldPt.y - worldCenterY) * scale);
       setPanOffset({ x: nextX, y: nextY });
     },
     [canvasSize.height, canvasSize.width, zoomScale],
@@ -216,8 +204,8 @@ export default function MapScreen({
     if (width > 0 && height > 0) {
       setCanvasSize({ width, height });
       setPanOffset({
-        x: Math.round(width / 2 - MAP_WORLD_SIZE / 2),
-        y: Math.round(height * 0.44 - MAP_WORLD_SIZE / 2),
+        x: Math.round(width / 2 - INITIAL_VENUE_CENTER_PT.x),
+        y: Math.round(height * 0.44 - INITIAL_VENUE_CENTER_PT.y),
       });
     }
   }, []);
@@ -232,9 +220,10 @@ export default function MapScreen({
           panStartRef.current = panOffsetRef.current;
         },
         onPanResponderMove: (_evt, gesture) => {
-          const maxShift = 340 * zoomScale;
-          const nextX = Math.max(-maxShift, Math.min(maxShift, panStartRef.current.x + gesture.dx));
-          const nextY = Math.max(-maxShift, Math.min(maxShift, panStartRef.current.y + gesture.dy));
+          const maxShiftX = Math.round((MAP_WORLD_WIDTH * zoomScale) / 2 + 140);
+          const maxShiftY = Math.round((MAP_WORLD_HEIGHT * zoomScale) / 2 + 140);
+          const nextX = Math.max(-maxShiftX, Math.min(maxShiftX, panStartRef.current.x + gesture.dx));
+          const nextY = Math.max(-maxShiftY, Math.min(maxShiftY, panStartRef.current.y + gesture.dy));
           setPanOffset({ x: Math.round(nextX), y: Math.round(nextY) });
         },
       }),
@@ -366,36 +355,19 @@ export default function MapScreen({
             accessibilityLabel={`MapLibre ${CAMERA_LOCK.androidView}`}
           >
             <View style={styles.basemap}>
-              <View style={styles.shorelineStrip} />
+              <Image
+                source={{ uri: NIBIRU_MAP_URI }}
+                style={styles.nibiruMapImage}
+                contentFit="cover"
+                accessibilityLabel="Harta Nibiru 2026"
+              />
             </View>
           </View>
 
-          <View style={[styles.layer, { zIndex: getLayerZIndex("zonePolygons") }]} pointerEvents="none">
-            {VENUE_ZONES.map((zone) => {
-              const rect = projectZoneRect(zone.polygon);
-              return (
-                <View
-                  key={zone.id}
-                  style={[
-                    styles.zonePolygon,
-                    {
-                      left: rect.left,
-                      top: rect.top,
-                      width: rect.width,
-                      height: rect.height,
-                    },
-                  ]}
-                >
-                  <Text style={styles.zoneLabel} numberOfLines={1}>
-                    {zone.name}
-                  </Text>
-                </View>
-              );
-            })}
-          </View>
+          <View style={[styles.layer, { zIndex: getLayerZIndex("zonePolygons") }]} pointerEvents="none" />
 
           <View style={[styles.layer, { zIndex: getLayerZIndex("traseuRoute") }]} pointerEvents="none">
-            <Svg width={MAP_WORLD_SIZE} height={MAP_WORLD_SIZE}>
+            <Svg width={MAP_WORLD_WIDTH} height={MAP_WORLD_HEIGHT}>
               {VENUE_WALK_EDGES.map((edge) => {
                 const a = NODE_COORDS.get(edge.fromNodeId);
                 const b = NODE_COORDS.get(edge.toNodeId);
@@ -429,8 +401,11 @@ export default function MapScreen({
           <View
             style={[
               styles.layer,
-              styles.fog,
-              { zIndex: getLayerZIndex("fogMist"), opacity: fogRender.tintAlpha },
+              {
+                zIndex: getLayerZIndex("fogMist"),
+                opacity: stormMode ? fogRender.tintAlpha : 0,
+                backgroundColor: stormMode ? colors.fogTint : undefined,
+              },
             ]}
             pointerEvents="none"
           />
@@ -698,8 +673,8 @@ function createStyles(colors: MapLayerColors, bottomInset: number) {
       overflow: "hidden",
     },
     mapWorld: {
-      width: MAP_WORLD_SIZE,
-      height: MAP_WORLD_SIZE,
+      width: MAP_WORLD_WIDTH,
+      height: MAP_WORLD_HEIGHT,
       position: "relative",
     },
     layer: {
@@ -709,28 +684,9 @@ function createStyles(colors: MapLayerColors, bottomInset: number) {
       flex: 1,
       backgroundColor: colors.ground,
     },
-    shorelineStrip: {
-      position: "absolute",
-      left: 0,
-      right: 0,
-      bottom: 0,
-      height: 110,
-      backgroundColor: withAlpha(colors.pinWater, 0.18),
-      borderTopWidth: 2,
-      borderTopColor: withAlpha(colors.pinWater, 0.45),
-    },
-    zonePolygon: {
-      position: "absolute",
-      borderRadius: 18,
-      padding: 8,
-      backgroundColor: colors.zoneHighlight,
-      borderWidth: 1,
-      borderColor: withAlpha(colors.routeLine, 0.25),
-    },
-    zoneLabel: {
-      fontSize: 11,
-      fontWeight: "700",
-      color: colors.controlMutedInk,
+    nibiruMapImage: {
+      width: MAP_WORLD_WIDTH,
+      height: MAP_WORLD_HEIGHT,
     },
     friendPin: {
       position: "absolute",
@@ -802,6 +758,10 @@ function createStyles(colors: MapLayerColors, bottomInset: number) {
       fontSize: 24,
       fontWeight: "800",
       color: colors.controlInk,
+      backgroundColor: withAlpha(colors.controlSurface, 0.9),
+      paddingHorizontal: 10,
+      paddingVertical: 2,
+      borderRadius: 10,
     },
     friendsButtonPill: {
       paddingHorizontal: 12,
