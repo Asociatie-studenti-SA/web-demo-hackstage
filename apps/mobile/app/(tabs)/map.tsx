@@ -1250,7 +1250,7 @@ function createStyles(colors: MapLayerColors, bottomInset: number) {
       justifyContent: "center",
       backgroundColor: colors.ground,
       borderWidth: 1,
-      borderColor: colors.controlHairline,
+      borderColor: colors.controlInputBorder,
     },
     resetFogText: {
       fontSize: 11,
