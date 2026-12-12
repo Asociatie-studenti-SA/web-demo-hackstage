@@ -2,9 +2,9 @@
 STAGEBUDDY (HACKSTAGE 2026) — 8/10 JUDGE METHOD PORT EVALUATION
 ================================================================================
 Target Repo       : https://github.com/Asociatie-studenti-SA/web-demo-hackstage
-Source Repo       : https://github.com/Asociatie-studenti-SA/HackStage (unmodified)
+Source Repo       : https://github.com/Asociatie-studenti-SA/HackStage (untouched / no_push)
 Evaluation Method : Fresh-Reset Independent Judge (minimum 8.0 / 10 on every axis)
-Evaluation Date   : 2026-12-12
+Evaluation Date   : 2026-12-12 (Round 1 Baseline + Phase 2 Rounds 2 & 3)
 
 --------------------------------------------------------------------------------
 1. FINAL SCORECARD SUMMARY (ROUND 1 — UNANIMOUS PASS)
@@ -84,9 +84,71 @@ Before submitting to Fresh-Reset Judge Round 1:
     a `Manual #408` hint inside `web-demo/src/shims/vision-camera.tsx`.
 
 --------------------------------------------------------------------------------
-4. POST-JUDGE BUILD & LIVE DEPLOYMENT CHECK
+4. POST-JUDGE BUILD & LIVE DEPLOYMENT CHECK (ROUND 1)
 --------------------------------------------------------------------------------
   - Rebuilt `web-demo/dist/` cleanly after adding `web-demo/public/*` assets.
   - Verified live GitHub Pages deployment at:
     https://asociatie-studenti-sa.github.io/web-demo-hackstage/
+
+================================================================================
+PHASE 2: POST-FIX EVALUATION (6 USER-REQUESTED FIXES IN `web-demo-hackstage`)
+================================================================================
+After testing the Phase 1 demo, 6 targeted UX/content fixes were applied strictly
+inside `web-demo-hackstage` (documented for later backport in
+`fixes-to-port-to-hackstage.txt`; upstream `HackStage` remains untouched).
+
+--------------------------------------------------------------------------------
+5. JUDGE ROUND 2 — STALE ARTIFACTS CAUGHT (8.12 / 10 MEAN — FAIL ON 2 AXES)
+--------------------------------------------------------------------------------
+  1. Visual Fidelity to Intended Design   :  7.8 / 10   [FAIL — stale screenshot]
+  2. Demo Scope & Port-Back Documentation :  8.1 / 10   [PASS]
+  3. Interactive Completeness             :  8.4 / 10   [PASS]
+  4. Runtime, Invariants & Test Stability :  8.6 / 10   [PASS]
+  5. Localization & GitHub Pages UX       :  7.7 / 10   [FAIL — unsynced public/]
+
+Why Round 2 failed strict gating:
+  - Late updates to `stage/sandboxApi.ts` (Albert NBN `Victoria` portrait URL
+    `222a129b...`), `PortalApp.tsx` subtitle, and `fixes-to-port-to-hackstage.txt`
+    had not yet been synced into `web-demo/public/` or rebuilt into `web-demo/dist/`
+    before Round 2 screenshots were inspected.
+  - `SafetyFeedbackSheet` screenshot in `1:1 Scale` clipped the `"Bad customer
+    service"` pill below the viewport fold, and `partners/i18n.ts` EN still had
+    `"Escrow: BLOCAT"`.
+
+Remediation applied before Round 3:
+  - Fixed EN `"Escrow: LOCKED -> T24 -> T72h + Vision"` (`partners/i18n.ts`), RO
+    handle/simulator consistency (`settings/i18n.ts`), and added `ScrollView` +
+    `maxHeight: "88%"` in `apps/mobile/src/features/food/SafetyFeedbackSheet.tsx`.
+  - Synced all `.txt` files into `web-demo/public/`, rebuilt `web-demo/dist/`,
+    pushed `main` (`a3df7a6`) & `gh-pages`, and captured fresh live GitHub Pages
+    screenshots (`live_stage_final.png`, `live_map_final.png`,
+    `live_food_feedback_final.png`) with 0 console/page/HTTP errors.
+
+--------------------------------------------------------------------------------
+6. JUDGE ROUND 3 — REMEDIATION VERDICT (8.90 / 10 MEAN — UNANIMOUS PASS)
+--------------------------------------------------------------------------------
+  1. Visual Fidelity to Intended Design   :  8.6 / 10   [PASS]
+  2. Demo Scope & Port-Back Documentation :  9.3 / 10   [PASS]
+  3. Interactive Completeness             :  8.9 / 10   [PASS]
+  4. Runtime, Invariants & Test Stability :  9.1 / 10   [PASS]
+  5. Localization Naturalness & UX Polish :  8.6 / 10   [PASS]
+  ------------------------------------------------------------------------------
+  OVERALL MEAN                            :  8.90 / 10  [PASS — ALL >= 8.0/10]
+
+Verified in Round 3:
+  - All 6 fixes confirmed live (`https://asociatie-studenti-sa.github.io/web-demo-hackstage/`):
+    1) Interactive `Hartă`: pan/drag, `+`/`-` visual zoom (`z15.8`), `⌖` recenter,
+       filter chips (`Medical` selected), distinct pins, search, `Prieteni` CTA,
+       and `bottomCard` clearance above `FloatingPillDock`.
+    2) Real Albert NBN portrait (`Victoria` / Beach, Please! frame) in `LiveHero.tsx`.
+    3) Zero overlap between `Light show` / `Senin 20°C` and `Start 21:30` / `Final 22:30`.
+    4) 5 real Albert NBN tracks with HTTP 200 covers (`Victoria`, `Terorist`,
+       `Știu ce vrea`, `BENZ`, `KraZy`).
+    5) `"Bad customer service"` non-medical feedback pill & `"Trimite feedback"`
+       CTA fully visible in `SafetyFeedbackSheet`.
+    6) Naturalized RO/EN copy + `"StageBuddy Web Demo · 100% Client Sandbox"`
+       header + synced `Fixes List (.txt)`.
+  - Suites verified read-only at commit `a3df7a6`:
+    `node scripts/check-invariants.mjs` (6/6 OK), Node full suite (683/683 pass,
+    155 suites), Python AI worker (92/92 OK), `vite build` (0 errors).
 ================================================================================
