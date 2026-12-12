@@ -23,7 +23,10 @@ import {
   MAX_FLASH_HZ,
   SAFE_MOSAIC_ORDER,
   clampFlashHz,
+  evaluatePatternAtTime,
+  findDefaultLitSector,
   prepareLightshowCue,
+  resolveActiveArtistPattern,
   resolveClockOffset,
   resolveLightshowMode
 } from "../src/features/stage/lightshow.ts";
@@ -376,6 +379,26 @@ test("sandbox store pre-seeds the LIVE showcase artist past quorum", () => {
   assert.ok(store.getTopTracks().length >= 3);
 });
 
+test("Romanian Stage screen title is 'Stage' while English remains 'On stage'", () => {
+  assert.equal(STAGE_COPY.ro.title, "Stage");
+  assert.equal(getStageCopy("ro").title, "Stage");
+  assert.equal(STAGE_COPY.en.title, "On stage");
+});
+
+test("resolveActiveArtistPattern returns PSE-safe synced pattern for the LIVE artist", () => {
+  const pattern = resolveActiveArtistPattern("art-albert-nbn");
+  assert.equal(pattern.artistId, "art-albert-nbn");
+  assert.equal(pattern.isActive, true);
+  assert.ok(pattern.hz > 0 && pattern.hz <= MAX_FLASH_HZ);
+
+  const sector = findDefaultLitSector(pattern);
+  const normalSample = evaluatePatternAtTime(pattern, 0, sector.row, sector.col, false);
+  assert.ok(normalSample.effectiveHz <= MAX_FLASH_HZ);
+
+  const gentleSample = evaluatePatternAtTime(pattern, 0, sector.row, sector.col, true);
+  assert.ok(gentleSample.effectiveHz <= GENTLE_GLOW_MAX_HZ);
+});
+
 test("sandbox vote casting respects the ticket and cooldown guards", () => {
   const store = new StageSandboxStore();
   const accepted = store.castVote("up");
@@ -387,4 +410,38 @@ test("sandbox vote casting respects the ticket and cooldown guards", () => {
 
   const bell = store.toggleLineupBell("set-velea");
   assert.equal(bell?.bellArmed, true);
+});
+
+test("selecting an Urmează artist swaps hero set, tracks, and highlights the LIVE artist in place", () => {
+  const store = new StageSandboxStore();
+
+  const veleaSet = store.getSetById("set-velea");
+  assert.equal(veleaSet.artist.name, "ALEX VELEA");
+  assert.equal(veleaSet.status, "SCHEDULED");
+  assert.equal(veleaSet.progress, 0);
+  const veleaTracks = store.getTopTracksForSet("set-velea");
+  assert.equal(veleaTracks.length, 5);
+  assert.equal(veleaTracks[0].title, "Bam Bam");
+
+  const swappedFromVelea = store.getCarouselEntriesForSelected("set-velea");
+  assert.equal(swappedFromVelea[0].id, "set-albert-nbn");
+  assert.equal(swappedFromVelea[0].isLive, true);
+  assert.equal(swappedFromVelea[1].id, "set-mgk");
+  assert.equal(swappedFromVelea[2].id, "set-carlas");
+
+  const swappedFromCarlas = store.getCarouselEntriesForSelected("set-carlas");
+  assert.equal(swappedFromCarlas[0].id, "set-velea");
+  assert.equal(swappedFromCarlas[2].id, "set-albert-nbn");
+  assert.equal(swappedFromCarlas[2].isLive, true);
+
+  const restored = store.getCarouselEntriesForSelected("set-albert-nbn");
+  assert.deepEqual(
+    restored.map((e) => e.id),
+    ["set-velea", "set-mgk", "set-carlas"]
+  );
+  assert.ok(restored.every((e) => !e.isLive));
+
+  const mgkSet = store.getSetById("set-mgk");
+  assert.equal(mgkSet.artist.id, "art-mgk");
+  assert.equal(resolveActiveArtistPattern(mgkSet.artist.id).id, "pat-mgk-strobe");
 });

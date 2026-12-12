@@ -78,6 +78,203 @@ const TOP_TRACKS: readonly TopTrack[] = [
   }
 ];
 
+interface ArtistCatalogEntry {
+  readonly artist: StageSet["artist"];
+  readonly startLabel: string;
+  readonly endLabel: string;
+  readonly chips: readonly StageChip[];
+  readonly tracks: readonly TopTrack[];
+}
+
+const ARTIST_CATALOG: Readonly<Record<string, ArtistCatalogEntry>> = {
+  "set-velea": {
+    artist: {
+      id: "art-alex-velea",
+      name: "ALEX VELEA",
+      cutoutUrl:
+        "https://cdn-images.dzcdn.net/images/artist/30423892ba456749c4f56436018189bf/500x500-000000-80-0-0.jpg",
+      bio: {
+        bioRo: "Alex Velea aduce show-ul de pop și dance-urban pe scena principală.",
+        bioEn: "Alex Velea brings his pop and urban-dance live show to the main stage."
+      }
+    },
+    startLabel: "22:45",
+    endLabel: "23:30",
+    chips: [
+      { kind: "genre", glyph: "🎵", labelRo: "Pop / Dance", labelEn: "Pop / Dance" },
+      { kind: "language", glyph: "🌐", labelRo: "Română", labelEn: "Romanian" },
+      { kind: "lightshow", glyph: "✦", labelRo: "Light show", labelEn: "Light show" },
+      { kind: "weather", glyph: "🌙", labelRo: "Senin 20°C", labelEn: "Clear 20°C" }
+    ],
+    tracks: [
+      {
+        id: "trk-velea-1",
+        title: "Bam Bam",
+        rank: 1,
+        outboundUrl: "https://www.deezer.com/track/3091837151",
+        previewUrl: "stagebuddy://preview/trk-velea-1",
+        coverUrl: "https://cdn-images.dzcdn.net/images/cover/3c0c872a014a570650ade5ca027955b9/250x250-000000-80-0-0.jpg"
+      },
+      {
+        id: "trk-velea-2",
+        title: "Cai verzi pe pereți",
+        rank: 2,
+        outboundUrl: "https://www.deezer.com/track/3374196121",
+        previewUrl: "stagebuddy://preview/trk-velea-2",
+        coverUrl: "https://cdn-images.dzcdn.net/images/cover/3f1b943a03928348964735c9767ab6ac/250x250-000000-80-0-0.jpg"
+      },
+      {
+        id: "trk-velea-3",
+        title: "Minim doi",
+        rank: 3,
+        outboundUrl: "https://www.deezer.com/track/3375956531",
+        previewUrl: "stagebuddy://preview/trk-velea-3",
+        coverUrl: "https://cdn-images.dzcdn.net/images/cover/57e47c0c85fe3bbece690e75bef5f201/250x250-000000-80-0-0.jpg"
+      },
+      {
+        id: "trk-velea-4",
+        title: "E marfă tare",
+        rank: 4,
+        outboundUrl: "https://www.deezer.com/track/3370867671",
+        previewUrl: "stagebuddy://preview/trk-velea-4",
+        coverUrl: "https://cdn-images.dzcdn.net/images/cover/57e47c0c85fe3bbece690e75bef5f201/250x250-000000-80-0-0.jpg"
+      },
+      {
+        id: "trk-velea-5",
+        title: "Fake-Urile",
+        rank: 5,
+        outboundUrl: "https://www.deezer.com/track/1106348002",
+        previewUrl: "stagebuddy://preview/trk-velea-5",
+        coverUrl: "https://cdn-images.dzcdn.net/images/cover/389efc80bdc4dc942fff8e1cc1041183/250x250-000000-80-0-0.jpg"
+      }
+    ]
+  },
+  "set-mgk": {
+    artist: {
+      id: "art-mgk",
+      name: "MGK",
+      cutoutUrl:
+        "https://cdn-images.dzcdn.net/images/cover/93b3c7e71e0b47daf45739ebc808063b/500x500-000000-80-0-0.jpg",
+      bio: {
+        bioRo: "MGK666 urcă pe scena principală cu hiturile de trap ale generației.",
+        bioEn: "MGK666 takes the main stage with generation-defining Romanian trap hits."
+      }
+    },
+    startLabel: "23:30",
+    endLabel: "00:30",
+    chips: [
+      { kind: "genre", glyph: "🎵", labelRo: "Trap", labelEn: "Trap" },
+      { kind: "language", glyph: "🌐", labelRo: "Română", labelEn: "Romanian" },
+      { kind: "lightshow", glyph: "✦", labelRo: "Light show", labelEn: "Light show" },
+      { kind: "weather", glyph: "🌙", labelRo: "Senin 19°C", labelEn: "Clear 19°C" }
+    ],
+    tracks: [
+      {
+        id: "trk-mgk-1",
+        title: "Tokyo Drift",
+        rank: 1,
+        outboundUrl: "https://www.deezer.com/track/2450028215",
+        previewUrl: "stagebuddy://preview/trk-mgk-1",
+        coverUrl: "https://cdn-images.dzcdn.net/images/cover/2abffea125eaeaf7deab6a31104ce992/250x250-000000-80-0-0.jpg"
+      },
+      {
+        id: "trk-mgk-2",
+        title: "BIG BEN",
+        rank: 2,
+        outboundUrl: "https://www.deezer.com/track/2866966302",
+        previewUrl: "stagebuddy://preview/trk-mgk-2",
+        coverUrl: "https://cdn-images.dzcdn.net/images/cover/93b3c7e71e0b47daf45739ebc808063b/250x250-000000-80-0-0.jpg"
+      },
+      {
+        id: "trk-mgk-3",
+        title: "Libera",
+        rank: 3,
+        outboundUrl: "https://www.deezer.com/track/2231017467",
+        previewUrl: "stagebuddy://preview/trk-mgk-3",
+        coverUrl: "https://cdn-images.dzcdn.net/images/cover/f9390a58fda2d1982e0b088bbf281294/250x250-000000-80-0-0.jpg"
+      },
+      {
+        id: "trk-mgk-4",
+        title: "X6 V2",
+        rank: 4,
+        outboundUrl: "https://www.deezer.com/track/3407741241",
+        previewUrl: "stagebuddy://preview/trk-mgk-4",
+        coverUrl: "https://cdn-images.dzcdn.net/images/cover/a0028d7910ca23f39147eeef043279fa/250x250-000000-80-0-0.jpg"
+      },
+      {
+        id: "trk-mgk-5",
+        title: "Femeia Mea",
+        rank: 5,
+        outboundUrl: "https://www.deezer.com/track/2007934237",
+        previewUrl: "stagebuddy://preview/trk-mgk-5",
+        coverUrl: "https://cdn-images.dzcdn.net/images/cover/a3ce11d6301c70a707f8826cf1e1b1d7/250x250-000000-80-0-0.jpg"
+      }
+    ]
+  },
+  "set-carlas": {
+    artist: {
+      id: "art-carlas-dreams",
+      name: "CARLA'S DREAMS",
+      cutoutUrl:
+        "https://cdn-images.dzcdn.net/images/artist/d20ee9e41948e8bd18a00bede8cd713f/500x500-000000-80-0-0.jpg",
+      bio: {
+        bioRo: "Carla's Dreams închide noaptea pe scena principală cu un show complet live.",
+        bioEn: "Carla's Dreams closes the night on the main stage with a full live set."
+      }
+    },
+    startLabel: "00:30",
+    endLabel: "01:30",
+    chips: [
+      { kind: "genre", glyph: "🎵", labelRo: "Pop / Alt", labelEn: "Pop / Alt" },
+      { kind: "language", glyph: "🌐", labelRo: "Română", labelEn: "Romanian" },
+      { kind: "lightshow", glyph: "✦", labelRo: "Light show", labelEn: "Light show" },
+      { kind: "weather", glyph: "🌙", labelRo: "Senin 18°C", labelEn: "Clear 18°C" }
+    ],
+    tracks: [
+      {
+        id: "trk-cd-1",
+        title: "Sub Pielea Mea",
+        rank: 1,
+        outboundUrl: "https://www.deezer.com/track/138341617",
+        previewUrl: "stagebuddy://preview/trk-cd-1",
+        coverUrl: "https://cdn-images.dzcdn.net/images/cover/3718ba12e25f7e77d81ada11221e81d3/250x250-000000-80-0-0.jpg"
+      },
+      {
+        id: "trk-cd-2",
+        title: "P.O.H.U.I.",
+        rank: 2,
+        outboundUrl: "https://www.deezer.com/track/74195985",
+        previewUrl: "stagebuddy://preview/trk-cd-2",
+        coverUrl: "https://cdn-images.dzcdn.net/images/cover/16d679eaa12e3b9d540aaf377a165c82/250x250-000000-80-0-0.jpg"
+      },
+      {
+        id: "trk-cd-3",
+        title: "Cum Ne Noi",
+        rank: 3,
+        outboundUrl: "https://www.deezer.com/track/138341589",
+        previewUrl: "stagebuddy://preview/trk-cd-3",
+        coverUrl: "https://cdn-images.dzcdn.net/images/cover/8155e3b0f3826c0afdc679483b1e87ac/250x250-000000-80-0-0.jpg"
+      },
+      {
+        id: "trk-cd-4",
+        title: "Te Rog",
+        rank: 4,
+        outboundUrl: "https://www.deezer.com/track/138338229",
+        previewUrl: "stagebuddy://preview/trk-cd-4",
+        coverUrl: "https://cdn-images.dzcdn.net/images/cover/41e93f9d088f3a09b69dba83105fd395/250x250-000000-80-0-0.jpg"
+      },
+      {
+        id: "trk-cd-5",
+        title: "Până la sânge",
+        rank: 5,
+        outboundUrl: "https://www.deezer.com/track/360936801",
+        previewUrl: "stagebuddy://preview/trk-cd-5",
+        coverUrl: "https://cdn-images.dzcdn.net/images/cover/10b0d031884b74b7574a1873fa51bf4b/250x250-000000-80-0-0.jpg"
+      }
+    ]
+  }
+};
+
 const LIVE_CAMERAS: readonly LiveCamera[] = [
   {
     id: "cam-stage",
@@ -170,6 +367,47 @@ export class StageSandboxStore {
 
   getTopTracks(): readonly TopTrack[] {
     return TOP_TRACKS;
+  }
+
+  getSetById(setId: string): StageSet {
+    const live = this.getLiveSet();
+    if (setId === live.id) return live;
+    const entry = ARTIST_CATALOG[setId];
+    if (!entry) return live;
+    return {
+      ...live,
+      id: setId,
+      artist: entry.artist,
+      startLabel: entry.startLabel,
+      endLabel: entry.endLabel,
+      progress: 0,
+      status: "SCHEDULED",
+      chips: entry.chips
+    };
+  }
+
+  getTopTracksForSet(setId: string): readonly TopTrack[] {
+    if (setId === "set-albert-nbn") return TOP_TRACKS;
+    return ARTIST_CATALOG[setId]?.tracks ?? TOP_TRACKS;
+  }
+
+  getCarouselEntriesForSelected(selectedSetId: string): readonly LineupEntry[] {
+    const live = this.getLiveSet();
+    if (selectedSetId === live.id) {
+      return this.getLineup();
+    }
+    return this.lineup.map((entry) =>
+      entry.id === selectedSetId
+        ? {
+            id: live.id,
+            artistName: live.artist.name,
+            startLabel: live.startLabel,
+            endLabel: live.endLabel,
+            bellArmed: false,
+            isLive: true
+          }
+        : { ...entry }
+    );
   }
 
   getCameras(): readonly LiveCamera[] {

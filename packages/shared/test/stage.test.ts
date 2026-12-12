@@ -43,6 +43,22 @@ import {
   weatherChipLabel,
   type WeatherCache,
 } from "../src/stage/weather.ts";
+import {
+  LIGHTSHOW_ARTISTS,
+  LIGHTSHOW_GRID_PRESETS,
+  clampPatternHz,
+  countLitCells,
+  createDefaultLightshowPatterns,
+  evaluatePatternAtTime,
+  findDefaultLitSector,
+  generateShapeAnimationFrames,
+  generateShapeCells,
+  generateTextMarqueeFrames,
+  parseLightshowPatterns,
+  rasterizeTextToCells,
+  sectorToGpsCoordinate,
+  serializeLightshowPatterns,
+} from "../src/stage/lightshowPatterns.ts";
 
 const STAGE_SRC_DIR = join(dirname(fileURLToPath(import.meta.url)), "..", "src", "stage");
 
@@ -283,11 +299,70 @@ describe("SET ANULAT Fan Relief and weather cache", () => {
 
 describe("source hygiene", () => {
   it("formats no numeric percentage anywhere in the stage modules", () => {
-    for (const file of ["sentiment.ts", "catalog.ts", "lightshow.ts", "weather.ts", "index.ts"]) {
+    for (const file of [
+      "sentiment.ts",
+      "catalog.ts",
+      "lightshow.ts",
+      "lightshowPatterns.ts",
+      "weather.ts",
+      "index.ts",
+    ]) {
       const source = readFileSync(join(STAGE_SRC_DIR, file), "utf8");
       const code = source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|\s)\/\/[^\n]*/g, "$1");
       assert.equal(/toFixed|toLocaleString/.test(code), false, `${file} must not format numbers for display`);
       assert.equal(/`[^`]*%[^`]*\$\{/.test(code), false, `${file} must not build a percentage string`);
     }
+  });
+});
+
+describe("spatial lightshow pattern engine", () => {
+  it("clamps pattern frequencies strictly within ITU-R BT.1702-3 PSE limits", () => {
+    assert.equal(clampPatternHz(8, false), MAX_PEAK_HZ);
+    assert.equal(clampPatternHz(1.8, true), GENTLE_GLOW_MAX_HZ);
+    assert.equal(clampPatternHz(0, false), 1.5);
+    assert.equal(clampPatternHz(Number.NaN, true), GENTLE_GLOW_MAX_HZ);
+  });
+
+  it("rasterizes pixel letters, marquee frames, and spatial shapes deterministically", () => {
+    const preset = LIGHTSHOW_GRID_PRESETS.main;
+    const nbn = rasterizeTextToCells("NBN", preset.cols, preset.rows);
+    assert.equal(nbn.length, preset.cols * preset.rows);
+    assert.ok(countLitCells(nbn) > 10);
+
+    const marquee = generateTextMarqueeFrames("WBT", preset.cols, preset.rows, 6);
+    assert.equal(marquee.length, 6);
+
+    const heart = generateShapeCells("heart", preset.cols, preset.rows);
+    assert.ok(countLitCells(heart) > 15);
+    const waveAnim = generateShapeAnimationFrames("wave", preset.cols, preset.rows);
+    assert.equal(waveAnim.length, 4);
+  });
+
+  it("maps crowd sectors to relative Costinești GPS coordinates south of Main Stage", () => {
+    const frontCenter = sectorToGpsCoordinate("art-albert-nbn", 24, 10, 0, 12, "main");
+    const backRight = sectorToGpsCoordinate("art-albert-nbn", 24, 10, 9, 23, "main");
+    assert.ok(frontCenter.lat > backRight.lat);
+    assert.ok(backRight.distanceFromStageM > frontCenter.distanceFromStageM);
+    assert.ok(backRight.lng > frontCenter.lng);
+  });
+
+  it("seeds the 4 Costinești artists and round-trips serialization with PSE clamping", () => {
+    assert.equal(LIGHTSHOW_ARTISTS.length, 4);
+    const seeded = createDefaultLightshowPatterns();
+    const activeNbn = seeded.find((p) => p.artistId === "art-albert-nbn" && p.isActive);
+    assert.ok(activeNbn);
+
+    const sector = findDefaultLitSector(activeNbn);
+    const sample = evaluatePatternAtTime(activeNbn, 0, sector.row, sector.col);
+    assert.equal(sample.isLit, true);
+    assert.ok(sample.effectiveHz <= MAX_PEAK_HZ);
+
+    const gentleSample = evaluatePatternAtTime(activeNbn, 100, sector.row, sector.col, true);
+    assert.ok(gentleSample.effectiveHz <= GENTLE_GLOW_MAX_HZ);
+
+    const tampered = [{ ...activeNbn, hz: 99 }];
+    const parsed = parseLightshowPatterns(serializeLightshowPatterns(tampered));
+    assert.ok(parsed);
+    assert.equal(parsed[0]?.hz, MAX_PEAK_HZ);
   });
 });

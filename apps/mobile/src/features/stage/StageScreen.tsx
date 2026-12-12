@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { HeaderUtilityButtons } from "../../components/ui/HeaderUtilityButtons";
@@ -9,7 +9,16 @@ import { FanReliefBanner } from "./FanReliefBanner";
 import { LiveCamerasBand } from "./LiveCamerasBand";
 import { LiveHero } from "./LiveHero";
 import { LightshowOverlay } from "./LightshowOverlay";
-import { prepareLightshowCue, type PreparedCue } from "./lightshow";
+import {
+  LIGHTSHOW_BROADCAST_CHANNEL,
+  LIGHTSHOW_STORAGE_KEY,
+  getActivePatternForArtist,
+  parseLightshowPatterns,
+  prepareLightshowCue,
+  resolveActiveArtistPattern,
+  type ArtistLightshowPattern,
+  type PreparedCue,
+} from "./lightshow";
 import { STAGE_UI_GEOMETRY } from "./motion";
 import { StageSandboxStore } from "./sandboxApi";
 import { TopTracksBand } from "./TopTracksBand";
@@ -42,15 +51,64 @@ export function StageScreen({
   const copy = getStageCopy(locale);
   const storeRef = useRef(new StageSandboxStore());
   const store = storeRef.current;
+  const scrollRef = useRef<ScrollView>(null);
 
-  const liveSet = useMemo(() => store.getLiveSet(), [store]);
+  const [selectedSetId, setSelectedSetId] = useState<string>(() => store.getLiveSet().id);
+  const liveSet = useMemo(() => store.getSetById(selectedSetId), [store, selectedSetId]);
+  const topTracks = useMemo(() => store.getTopTracksForSet(selectedSetId), [store, selectedSetId]);
   const banner = useMemo(() => store.getFanReliefBanner(), [store]);
 
   const [sentiment, setSentiment] = useState(() => store.getSentiment());
   const [lineup, setLineup] = useState<readonly LineupEntry[]>(() => store.getLineup());
+  const carouselEntries = useMemo(
+    () => store.getCarouselEntriesForSelected(selectedSetId),
+    [store, selectedSetId, lineup]
+  );
   const [activeCamera, setActiveCamera] = useState<LiveCamera | null>(null);
   const [lightshowCue, setLightshowCue] = useState<PreparedCue | null>(null);
+  const [activePattern, setActivePattern] = useState<ArtistLightshowPattern>(() =>
+    resolveActiveArtistPattern(liveSet.artist.id),
+  );
   const lastVoteAtRef = useRef<number>(Number.NEGATIVE_INFINITY);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const syncFromStorage = () => {
+      setActivePattern(resolveActiveArtistPattern(liveSet.artist.id));
+    };
+    syncFromStorage();
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === LIGHTSHOW_STORAGE_KEY) {
+        syncFromStorage();
+      }
+    };
+    window.addEventListener("storage", onStorage);
+
+    let channel: BroadcastChannel | null = null;
+    if (typeof BroadcastChannel !== "undefined") {
+      try {
+        channel = new BroadcastChannel(LIGHTSHOW_BROADCAST_CHANNEL);
+        channel.onmessage = (event: MessageEvent) => {
+          const data = event.data as { readonly type?: string; readonly payload?: string } | null;
+          if (data?.type === "lightshow-sync" && typeof data.payload === "string") {
+            const parsed = parseLightshowPatterns(data.payload);
+            if (parsed) {
+              setActivePattern(getActivePatternForArtist(parsed, liveSet.artist.id));
+              return;
+            }
+          }
+          syncFromStorage();
+        };
+      } catch {
+        channel = null;
+      }
+    }
+
+    return () => {
+      window.removeEventListener("storage", onStorage);
+      channel?.close();
+    };
+  }, [liveSet.artist.id]);
 
   const handleVote = useCallback(
     (choice: "up" | "down") => {
@@ -76,6 +134,11 @@ export function StageScreen({
     [store]
   );
 
+  const handleSelectLineupEntry = useCallback((entry: LineupEntry) => {
+    setSelectedSetId(entry.id);
+    scrollRef.current?.scrollTo({ y: 0, animated: true });
+  }, []);
+
   const handlePlayTrack = useCallback((track: TopTrack) => {
     void openDeepLink(track.outboundUrl ?? track.previewUrl ?? "");
   }, []);
@@ -85,19 +148,21 @@ export function StageScreen({
   }, []);
 
   const handlePressLightshow = useCallback(() => {
+    const latestPattern = resolveActiveArtistPattern(liveSet.artist.id);
+    setActivePattern(latestPattern);
     // Safe-mosaic fallback cue: frequency is clamped <= 2.5 Hz inside prepare.
     const cue = prepareLightshowCue(
       {
-        scriptId: "stage-lightshow",
+        scriptId: latestPattern.id,
         startAtUtcMs: Date.now(),
-        requestedHz: 2,
-        gentleGlow: false
+        requestedHz: latestPattern.hz,
+        gentleGlow: latestPattern.gentleGlow,
       },
-      { cameraBusy: true, torchSupported: false, thermalThrottled: false, gentleGlow: false },
+      { cameraBusy: true, torchSupported: false, thermalThrottled: false, gentleGlow: latestPattern.gentleGlow },
       0
     );
     setLightshowCue(cue);
-  }, []);
+  }, [liveSet.artist.id]);
 
   return (
     <View style={[styles.root, { backgroundColor: tokens.bg.canvas }]}>
@@ -110,6 +175,7 @@ export function StageScreen({
       </View>
 
       <ScrollView
+        ref={scrollRef}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[
           styles.scrollContent,
@@ -137,7 +203,7 @@ export function StageScreen({
         />
 
         <TopTracksBand
-          tracks={store.getTopTracks()}
+          tracks={topTracks}
           copy={copy}
           themeMode={themeMode}
           tokens={tokens}
@@ -155,11 +221,12 @@ export function StageScreen({
         />
 
         <UrmeazaCarousel
-          entries={lineup}
+          entries={carouselEntries}
           copy={copy}
           themeMode={themeMode}
           tokens={tokens}
           onToggleBell={handleToggleBell}
+          onSelectEntry={handleSelectLineupEntry}
         />
       </ScrollView>
 
@@ -174,6 +241,7 @@ export function StageScreen({
 
       <LightshowOverlay
         cue={lightshowCue}
+        pattern={activePattern}
         copy={copy}
         themeMode={themeMode}
         tokens={tokens}

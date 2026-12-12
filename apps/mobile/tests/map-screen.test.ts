@@ -13,6 +13,7 @@ import {
 } from "../src/features/map/venue.ts";
 import {
   estimateWalkMinutes,
+  findNearestStormPoint,
   formatTraseuSummary,
   solveTraseu,
 } from "../src/features/map/routing.ts";
@@ -411,6 +412,28 @@ test("computeInitials builds AM / IO style badges", () => {
 // ---------------------------------------------------------------------------
 // i18n copy
 // ---------------------------------------------------------------------------
+
+test("findNearestStormPoint routes to closest evacuation or medical shelter", () => {
+  const fromStage = findNearestStormPoint("poi-main-stage");
+  assert.ok(fromStage);
+  assert.equal(fromStage.poi.id, "poi-medical");
+  assert.equal(fromStage.traseu.distanceM, 240);
+
+  const fromInfo = findNearestStormPoint("poi-info");
+  assert.ok(fromInfo);
+  assert.equal(fromInfo.poi.id, "poi-exit");
+  assert.equal(fromInfo.traseu.distanceM, 170);
+});
+
+test("dark mode map layer colours keep high-contrast pin and halo inks", () => {
+  for (const mode of ["night_oled", "sunlight_hbm"] as const) {
+    const colors = getMapLayerColors(mode);
+    assert.equal(colors.safetyHalo.toUpperCase(), SHARED_THEMES.light_plum.bg.canvas);
+    assert.equal(colors.pinInk.toUpperCase(), SHARED_THEMES.light_plum.bg.canvas);
+    assert.equal(colors.darkInk.toUpperCase(), SHARED_THEMES.light_plum.text.primary);
+    assert.equal(colors.accentText, SHARED_THEMES[mode].brand.orchidText);
+  }
+});
 
 test("map copy uses Romanian comma-below diacritics and fills placeholders", () => {
   const ro = getMapCopy("ro");

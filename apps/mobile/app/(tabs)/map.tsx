@@ -44,6 +44,7 @@ import {
   enterFogOverride,
   exitFogOverride,
   findNearestPoiForPosition,
+  findNearestStormPoint,
   formatExploredLabel,
   formatTraseuSummary,
   getLayerZIndex,
@@ -183,7 +184,7 @@ export default function MapScreen({
       const matched = VENUE_POIS.find((p) => p.slug === searchParams.poi || p.id === searchParams.poi);
       if (matched) return matched.id;
     }
-    return "poi-medical";
+    return "poi-info";
   });
   const [activeFilter, setActiveFilter] = useState<MapFilterKey | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
@@ -310,7 +311,6 @@ export default function MapScreen({
   }, [isAdmin]);
 
   const guardRedirect = getRouteGuardRedirect("/map", resolvedTiers);
-  if (guardRedirect) return null;
 
   const effectiveUnlockedCells = unlockedCells ?? fogState.unlockedCellKeys.length;
   const effectiveExploredDistanceM = exploredDistanceM ?? fogState.exploredDistanceM;
@@ -460,15 +460,23 @@ export default function MapScreen({
       setFogState((prev) => exitFogOverride(prev));
       return;
     }
+    setFogState((prev) => enterFogOverride(prev, "storm_mode"));
+    setActiveFilter(null);
+    setSearchQuery("");
+    const nearest = findNearestStormPoint(nearestOriginPoi.id);
+    if (nearest) {
+      setSelectedPoiId(nearest.poi.id);
+      centerOnPoint(projectLatLngToWorld(nearest.poi.position));
+      return;
+    }
     const exitPois = VENUE_POIS.filter((p) => p.slug === "exit" || p.category === "entrance");
     const nearestExit = findNearestPoiForPosition(
       fogState.userPosition,
       exitPois.length > 0 ? exitPois : VENUE_POIS,
     );
-    setFogState((prev) => enterFogOverride(prev, "storm_mode"));
     setSelectedPoiId(nearestExit.id);
     centerOnPoint(projectLatLngToWorld(nearestExit.position));
-  }, [centerOnPoint, fogState.userPosition, stormMode]);
+  }, [centerOnPoint, fogState.userPosition, nearestOriginPoi.id, stormMode]);
 
   const handleFinishMedicalEmergency = useCallback(() => {
     setWalkingRoute(false);
@@ -484,6 +492,9 @@ export default function MapScreen({
   }, [centerOnPoint]);
 
   const nonSafetyPois = useMemo(() => VENUE_POIS.filter((poi) => !poi.isSafetyPin), []);
+  const hasAlertBanner = medicalEmergency || stormMode;
+
+  if (guardRedirect) return null;
 
   return (
     <View style={[styles.root, { paddingTop: insets.top }]}>
@@ -540,8 +551,8 @@ export default function MapScreen({
                 <Polyline
                   points={traseuSvgPoints}
                   fill="none"
-                  stroke={colors.routeLine}
-                  strokeWidth={4}
+                  stroke={stormMode ? colors.stormShelter : colors.routeLine}
+                  strokeWidth={stormMode ? 5 : 4}
                   strokeDasharray="6 6"
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -639,7 +650,13 @@ export default function MapScreen({
                     isSelected ? styles.selectedPinRing : null,
                   ]}
                 >
-                  <Text style={styles.safetyPinLabel} numberOfLines={1}>
+                  <Text
+                    style={[
+                      styles.safetyPinLabel,
+                      { color: pinTextColor(poi, colors, resolvedTheme) },
+                    ]}
+                    numberOfLines={1}
+                  >
                     {poi.name}
                   </Text>
                 </Pressable>
@@ -668,6 +685,7 @@ export default function MapScreen({
                   poi={poi}
                   point={pt}
                   color={safetyColor(poi, colors)}
+                  textColor={pinTextColor(poi, colors, resolvedTheme)}
                   isSelected={poi.id === selectedPoiId}
                   dimmed={!isPoiHighlighted(poi)}
                   styles={styles}
@@ -760,12 +778,20 @@ export default function MapScreen({
           </View>
         ) : stormMode ? (
           <View style={styles.stormBanner} accessibilityRole="alert" testID="map-storm-banner">
-            <Text style={styles.stormBannerText}>{copy.stormFogClearedBanner}</Text>
+            <Text style={styles.stormBannerText}>
+              {copy.stormFogClearedBanner}
+              {selectedPoi && traseu
+                ? ` → ${selectedPoi.name} (${formatTraseuSummary(traseu, resolvedLocale)})`
+                : ""}
+            </Text>
           </View>
         ) : null}
 
         {/* Left Walk D-Pad for live Fog-of-War exploration in Web Demo */}
-        <View style={styles.leftWalkRail} testID="map-walk-dpad">
+        <View
+          style={[styles.leftWalkRail, hasAlertBanner ? styles.railBelowBanner : null]}
+          testID="map-walk-dpad"
+        >
           <Text style={styles.walkLabel}>{copy.walkControlsLabel}</Text>
           <Pressable
             style={styles.walkBtn}
@@ -813,7 +839,7 @@ export default function MapScreen({
           ) : null}
         </View>
 
-        <View style={styles.rightRail}>
+        <View style={[styles.rightRail, hasAlertBanner ? styles.railBelowBanner : null]}>
           <Pressable
             style={styles.stepperButton}
             accessibilityRole="button"
@@ -862,6 +888,7 @@ export default function MapScreen({
               style={[
                 styles.walkRouteBtn,
                 walkingRoute ? styles.walkRouteBtnActive : null,
+                routeWorldPoints.length < 2 ? styles.walkRouteBtnDisabled : null,
               ]}
               onPress={() => setWalkingRoute((prev) => !prev)}
               disabled={routeWorldPoints.length < 2}
@@ -880,16 +907,32 @@ export default function MapScreen({
               disabled={!shareUnlocked}
               onPress={handleShare}
             >
-              <Text style={styles.shareButtonText} numberOfLines={1}>
+              <Text
+                style={[
+                  styles.shareButtonText,
+                  shareUnlocked ? null : styles.shareButtonLockedText,
+                ]}
+                numberOfLines={1}
+              >
                 {shareUnlocked ? copy.shareCardButton : copy.shareCardLocked}
               </Text>
             </Pressable>
             <Pressable
-              style={[styles.stormToggle, styles.bottomActionHalf]}
+              style={[
+                styles.stormToggle,
+                styles.bottomActionHalf,
+                stormMode ? styles.stormToggleActive : null,
+              ]}
               onPress={handleToggleStormMode}
               testID="map-storm-toggle-btn"
             >
-              <Text style={styles.stormToggleText} numberOfLines={1}>
+              <Text
+                style={[
+                  styles.stormToggleText,
+                  stormMode ? styles.stormToggleActiveText : null,
+                ]}
+                numberOfLines={1}
+              >
                 {stormMode ? copy.stormToggleOn : copy.stormToggleOff}
               </Text>
             </Pressable>
@@ -904,6 +947,7 @@ interface SafetyPinProps {
   readonly poi: VenuePoi;
   readonly point: { readonly x: number; readonly y: number };
   readonly color: string;
+  readonly textColor: string;
   readonly isSelected: boolean;
   readonly dimmed: boolean;
   readonly styles: ReturnType<typeof createStyles>;
@@ -914,6 +958,7 @@ function SafetyPin({
   poi,
   point,
   color,
+  textColor,
   isSelected,
   dimmed,
   styles,
@@ -935,9 +980,16 @@ function SafetyPin({
       accessibilityLabel={poi.name}
       onPress={onPress}
     >
-      <Text style={styles.safetyPinLabel}>{poi.name}</Text>
+      <Text style={[styles.safetyPinLabel, { color: textColor }]}>{poi.name}</Text>
     </Pressable>
   );
+}
+
+function pinTextColor(poi: VenuePoi, colors: MapLayerColors, themeMode: ThemeMode): string {
+  if (poi.slug === "exit") return colors.darkInk;
+  if (poi.slug === "wc" && themeMode === "sunlight_hbm") return colors.darkInk;
+  if (poi.category === "food" && themeMode !== "light_plum") return colors.darkInk;
+  return colors.pinInk;
 }
 
 function safetyColor(poi: VenuePoi, colors: MapLayerColors): string {
@@ -992,7 +1044,7 @@ function createStyles(colors: MapLayerColors, bottomInset: number) {
       backgroundColor: colors.friendAm,
     },
     friendInitials: {
-      color: colors.safetyHalo,
+      color: colors.pinInk,
       fontSize: 12,
       fontWeight: "700",
     },
@@ -1024,7 +1076,7 @@ function createStyles(colors: MapLayerColors, bottomInset: number) {
       transform: [{ scale: 1.08 }],
     },
     safetyPinLabel: {
-      color: colors.safetyHalo,
+      color: colors.pinInk,
       fontSize: 11,
       fontWeight: "700",
     },
@@ -1071,7 +1123,7 @@ function createStyles(colors: MapLayerColors, bottomInset: number) {
     adminBadgeText: {
       fontSize: 11,
       fontWeight: "800",
-      color: colors.safetyHalo,
+      color: colors.darkInk,
     },
     friendsButtonPill: {
       paddingHorizontal: 12,
@@ -1079,12 +1131,12 @@ function createStyles(colors: MapLayerColors, bottomInset: number) {
       borderRadius: 999,
       backgroundColor: colors.controlSurface,
       borderWidth: 1,
-      borderColor: colors.controlHairline,
+      borderColor: colors.controlInputBorder,
     },
     friendsButton: {
       fontSize: 13,
       fontWeight: "700",
-      color: colors.routeLine,
+      color: colors.accentText,
     },
     search: {
       height: 40,
@@ -1092,7 +1144,7 @@ function createStyles(colors: MapLayerColors, bottomInset: number) {
       paddingHorizontal: 14,
       backgroundColor: colors.controlSurface,
       borderWidth: 1,
-      borderColor: colors.controlHairline,
+      borderColor: colors.controlInputBorder,
       color: colors.controlInk,
     },
     filterRow: {
@@ -1106,7 +1158,7 @@ function createStyles(colors: MapLayerColors, bottomInset: number) {
       borderRadius: 16,
       backgroundColor: colors.controlSurface,
       borderWidth: 1,
-      borderColor: colors.controlHairline,
+      borderColor: colors.controlInputBorder,
     },
     filterChipActive: {
       backgroundColor: colors.routeLine,
@@ -1118,7 +1170,7 @@ function createStyles(colors: MapLayerColors, bottomInset: number) {
       color: colors.controlInk,
     },
     filterChipTextActive: {
-      color: colors.safetyHalo,
+      color: colors.pinInk,
     },
     stormBanner: {
       minHeight: 44,
@@ -1131,7 +1183,7 @@ function createStyles(colors: MapLayerColors, bottomInset: number) {
     stormBannerText: {
       fontSize: 12,
       fontWeight: "800",
-      color: colors.controlInk,
+      color: colors.darkInk,
     },
     emergencyBanner: {
       borderRadius: 12,
@@ -1143,19 +1195,22 @@ function createStyles(colors: MapLayerColors, bottomInset: number) {
     emergencyBannerText: {
       fontSize: 12,
       fontWeight: "800",
-      color: colors.safetyHalo,
+      color: colors.pinInk,
     },
     emergencyFinishBtn: {
       alignSelf: "flex-start",
       paddingHorizontal: 12,
       paddingVertical: 6,
       borderRadius: 999,
-      backgroundColor: colors.controlSurface,
+      backgroundColor: colors.pinInk,
     },
     emergencyFinishText: {
       fontSize: 12,
       fontWeight: "800",
       color: colors.pinMedical,
+    },
+    railBelowBanner: {
+      top: 256,
     },
     leftWalkRail: {
       position: "absolute",
@@ -1223,7 +1278,7 @@ function createStyles(colors: MapLayerColors, bottomInset: number) {
       justifyContent: "center",
       backgroundColor: colors.controlSurface,
       borderWidth: 1,
-      borderColor: colors.controlHairline,
+      borderColor: colors.controlInputBorder,
     },
     stepperLabel: {
       fontSize: 20,
@@ -1238,18 +1293,18 @@ function createStyles(colors: MapLayerColors, bottomInset: number) {
       justifyContent: "center",
       backgroundColor: colors.controlSurface,
       borderWidth: 1,
-      borderColor: colors.controlHairline,
+      borderColor: colors.controlInputBorder,
     },
     recenterLabel: {
       fontSize: 16,
       fontWeight: "700",
-      color: colors.routeLine,
+      color: colors.accentText,
     },
     zoomReadout: {
       fontSize: 11,
       fontWeight: "700",
       color: colors.controlInk,
-      backgroundColor: withAlpha(colors.controlSurface, 0.86),
+      backgroundColor: withAlpha(colors.controlSurface, 0.92),
       paddingHorizontal: 5,
       paddingVertical: 2,
       borderRadius: 6,
@@ -1263,7 +1318,7 @@ function createStyles(colors: MapLayerColors, bottomInset: number) {
       gap: 6,
       backgroundColor: colors.controlSurface,
       borderWidth: 1,
-      borderColor: colors.controlHairline,
+      borderColor: colors.controlInputBorder,
     },
     bottomTopRow: {
       flexDirection: "row",
@@ -1280,7 +1335,7 @@ function createStyles(colors: MapLayerColors, bottomInset: number) {
     selectedPoiBadge: {
       fontSize: 12,
       fontWeight: "700",
-      color: colors.safetyHalo,
+      color: colors.pinInk,
       backgroundColor: colors.routeLine,
       paddingHorizontal: 8,
       paddingVertical: 2,
@@ -1289,7 +1344,7 @@ function createStyles(colors: MapLayerColors, bottomInset: number) {
     traseuSummary: {
       fontSize: 13,
       fontWeight: "600",
-      color: colors.routeLine,
+      color: colors.accentText,
       fontVariant: ["tabular-nums"],
     },
     shareToast: {
@@ -1318,13 +1373,16 @@ function createStyles(colors: MapLayerColors, bottomInset: number) {
       backgroundColor: colors.routeLine,
       borderColor: colors.routeLine,
     },
+    walkRouteBtnDisabled: {
+      opacity: 0.48,
+    },
     walkRouteText: {
       fontSize: 11,
       fontWeight: "700",
       color: colors.controlInk,
     },
     walkRouteTextActive: {
-      color: colors.safetyHalo,
+      color: colors.pinInk,
     },
     shareButton: {
       height: 38,
@@ -1335,12 +1393,17 @@ function createStyles(colors: MapLayerColors, bottomInset: number) {
       backgroundColor: colors.pinStage,
     },
     shareButtonLocked: {
-      backgroundColor: withAlpha(colors.controlMutedInk, 0.4),
+      backgroundColor: withAlpha(colors.controlMutedInk, 0.32),
+      borderWidth: 1,
+      borderColor: colors.controlInputBorder,
     },
     shareButtonText: {
       fontSize: 11,
       fontWeight: "700",
-      color: colors.safetyHalo,
+      color: colors.pinInk,
+    },
+    shareButtonLockedText: {
+      color: colors.controlInk,
     },
     stormToggle: {
       height: 38,
@@ -1350,12 +1413,20 @@ function createStyles(colors: MapLayerColors, bottomInset: number) {
       justifyContent: "center",
       backgroundColor: colors.controlSurface,
       borderWidth: 1,
-      borderColor: colors.controlHairline,
+      borderColor: colors.controlInputBorder,
+    },
+    stormToggleActive: {
+      backgroundColor: colors.stormBanner,
+      borderColor: colors.stormBanner,
     },
     stormToggleText: {
       fontSize: 11,
       fontWeight: "600",
       color: colors.controlInk,
+    },
+    stormToggleActiveText: {
+      fontWeight: "700",
+      color: colors.darkInk,
     },
   });
 }

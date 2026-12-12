@@ -3,12 +3,16 @@ import {
   canAccessOps,
   clearHaltedStall,
   confirmStallHalt,
+  deleteLightshowPattern,
   getOpsSandboxStore,
   loadOpsConsoleState,
   resetOpsSandboxStore,
+  saveLightshowPattern,
+  setActiveLightshowPattern,
   setOpsSandboxStore,
   type EscrowAuditDecision,
 } from "../../../src/lib/opsStore.ts";
+import type { ArtistLightshowPattern } from "../../../src/lib/lightshowPatterns.ts";
 import { extractOpsToken, resolveTrustedOpsRole } from "../../../src/lib/opsAuth.ts";
 import { resolveRuntimeEnvConfig } from "../../../src/lib/studioApi.ts";
 
@@ -19,7 +23,14 @@ const ESCROW_DECISIONS: readonly EscrowAuditDecision[] = [
 ];
 
 interface OpsPostPayload {
-  readonly action?: "confirm_halt" | "clear_stall" | "audit_escrow" | "reset";
+  readonly action?:
+    | "confirm_halt"
+    | "clear_stall"
+    | "audit_escrow"
+    | "save_lightshow_pattern"
+    | "activate_lightshow_pattern"
+    | "delete_lightshow_pattern"
+    | "reset";
   readonly actorRole?: string;
   readonly stallId?: string;
   readonly confirmed?: boolean;
@@ -28,6 +39,8 @@ interface OpsPostPayload {
   readonly probePhotoRef?: string;
   readonly entryId?: string;
   readonly decision?: EscrowAuditDecision;
+  readonly pattern?: ArtistLightshowPattern;
+  readonly patternId?: string;
 }
 
 function pickRequestedRole(request: Request, bodyRole?: string): string | null {
@@ -160,6 +173,57 @@ export async function POST(request: Request): Promise<Response> {
       entryId: body.entryId ?? "",
       actorRole,
       decision: body.decision,
+    });
+    if (!res.ok) {
+      return Response.json(
+        { error: res.errorCode, message: res.message },
+        { status: res.status },
+      );
+    }
+    setOpsSandboxStore(res.state);
+    return Response.json(res, { status: 200 });
+  }
+
+  if (action === "save_lightshow_pattern") {
+    if (!body.pattern || typeof body.pattern !== "object") {
+      return Response.json(
+        { error: "INVALID_PATTERN", message: "pattern payload is required." },
+        { status: 400 },
+      );
+    }
+    const res = saveLightshowPattern(current, {
+      actorRole,
+      pattern: body.pattern,
+    });
+    if (!res.ok) {
+      return Response.json(
+        { error: res.errorCode, message: res.message },
+        { status: res.status },
+      );
+    }
+    setOpsSandboxStore(res.state);
+    return Response.json(res, { status: 200 });
+  }
+
+  if (action === "activate_lightshow_pattern") {
+    const res = setActiveLightshowPattern(current, {
+      actorRole,
+      patternId: body.patternId ?? "",
+    });
+    if (!res.ok) {
+      return Response.json(
+        { error: res.errorCode, message: res.message },
+        { status: res.status },
+      );
+    }
+    setOpsSandboxStore(res.state);
+    return Response.json(res, { status: 200 });
+  }
+
+  if (action === "delete_lightshow_pattern") {
+    const res = deleteLightshowPattern(current, {
+      actorRole,
+      patternId: body.patternId ?? "",
     });
     if (!res.ok) {
       return Response.json(

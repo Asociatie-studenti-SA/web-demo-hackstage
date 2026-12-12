@@ -125,13 +125,14 @@ export function PartnerOfferCard({
           backgroundColor: plateColors.bg,
           borderWidth: palette.borderWidth,
           borderColor: plateColors.border,
+          padding: 4,
           alignItems: "center",
           justifyContent: "center",
           overflow: "hidden",
         },
         brandLogo: {
-          width: 30,
-          height: 30,
+          width: 36,
+          height: 36,
         },
         brandMonogram: {
           color: plateColors.ink,
@@ -324,15 +325,19 @@ export function PartnerOfferCard({
       <View style={styles.headerRow}>
         <View style={styles.brandGroup}>
           <View style={styles.brandPlate}>
-            <Image
-              source={{ uri: campaign.logo_url }}
-              recyclingKey={campaign.id}
-              contentFit="contain"
-              style={styles.brandLogo}
-            />
-            <Text style={styles.brandMonogram} numberOfLines={1}>
-              {campaign.brand_monogram}
-            </Text>
+            {campaign.logo_url ? (
+              <Image
+                source={{ uri: campaign.logo_url }}
+                recyclingKey={campaign.id}
+                contentFit="contain"
+                accessibilityLabel={campaign.brand_name}
+                style={styles.brandLogo}
+              />
+            ) : (
+              <Text style={styles.brandMonogram} numberOfLines={1}>
+                {campaign.brand_monogram}
+              </Text>
+            )}
           </View>
           <View style={styles.brandMeta}>
             <Text style={styles.brandName} numberOfLines={1}>

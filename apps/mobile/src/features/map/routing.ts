@@ -8,6 +8,7 @@
  */
 
 import {
+  SAFETY_POIS,
   VENUE_WALK_EDGES,
   getPoiByNodeId,
   type LatLng,
@@ -111,6 +112,36 @@ export function solveTraseu(
     distanceM,
     walkMinutes: estimateWalkMinutes(distanceM),
   };
+}
+
+export interface NearestStormTarget {
+  readonly poi: VenuePoi;
+  readonly traseu: Traseu;
+}
+
+const STORM_SHELTER_SLUGS = new Set(["medical", "exit"]);
+
+/**
+ * Finds the closest reachable evacuation / shelter safety point using the
+ * offline Dijkstra pedestrian graph. Defaults to Medical/Exit shelters,
+ * falling back to all SAFETY_POIS if none match.
+ */
+export function findNearestStormPoint(
+  originPoiId = "poi-main-stage",
+  candidates: readonly VenuePoi[] = SAFETY_POIS,
+  edges: readonly WalkEdge[] = VENUE_WALK_EDGES,
+): NearestStormTarget | null {
+  const shelters = candidates.filter((poi) => STORM_SHELTER_SLUGS.has(poi.slug));
+  const pool = shelters.length > 0 ? shelters : candidates;
+  let best: NearestStormTarget | null = null;
+  for (const poi of pool) {
+    const traseu = solveTraseu(originPoiId, poi.id, edges);
+    if (!traseu) continue;
+    if (!best || traseu.distanceM < best.traseu.distanceM) {
+      best = { poi, traseu };
+    }
+  }
+  return best;
 }
 
 function resolvePoi(poiId: string): VenuePoi | undefined {
