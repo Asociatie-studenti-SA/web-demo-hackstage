@@ -42,6 +42,7 @@ export function LiveHero({
 }: LiveHeroProps) {
   const inks = resolveStageInks(themeMode, tokens);
   const stageName = locale === "ro" ? set.stageNameRo : set.stageNameEn;
+  const isLive = set.status === "LIVE";
 
   return (
     <View style={[styles.card, { backgroundColor: tokens.brand.plum }]}>
@@ -56,9 +57,9 @@ export function LiveHero({
             {`${stageName} · ${set.startLabel}–${set.endLabel}`}
           </Text>
           <View style={styles.liveTag}>
-            <LiveDotIcon color={tokens.accent.coral} />
+            <LiveDotIcon color={isLive ? tokens.accent.coral : tokens.accent.gold} />
             <Text style={[styles.liveTagText, { color: inks.onDarkSurface }]}>
-              {copy.liveNow}
+              {isLive ? copy.liveNow : copy.scheduledBadge}
             </Text>
           </View>
         </View>
@@ -134,13 +135,26 @@ export function LiveHero({
         </View>
       </Pressable>
 
-      <SentimentBar
-        snapshot={sentiment}
-        copy={copy}
-        themeMode={themeMode}
-        tokens={tokens}
-        onVote={onVote}
-      />
+      {isLive ? (
+        <SentimentBar
+          snapshot={sentiment}
+          copy={copy}
+          themeMode={themeMode}
+          tokens={tokens}
+          onVote={onVote}
+        />
+      ) : (
+        <View
+          style={[
+            styles.upcomingHintBox,
+            { backgroundColor: inks.chipFill, borderColor: inks.chipBorder }
+          ]}
+        >
+          <Text style={[styles.upcomingHintText, { color: inks.onDarkMuted }]}>
+            {copy.liveVibeUpcomingHint(set.startLabel)}
+          </Text>
+        </View>
+      )}
     </View>
   );
 }
@@ -235,5 +249,16 @@ const styles = StyleSheet.create({
   progressLabel: {
     fontSize: 11,
     fontWeight: "600"
+  },
+  upcomingHintBox: {
+    borderRadius: 14,
+    borderWidth: 1,
+    paddingVertical: 10,
+    paddingHorizontal: 12
+  },
+  upcomingHintText: {
+    fontSize: 12,
+    fontWeight: "600",
+    textAlign: "center"
   }
 });

@@ -51,12 +51,19 @@ export function StageScreen({
   const copy = getStageCopy(locale);
   const storeRef = useRef(new StageSandboxStore());
   const store = storeRef.current;
+  const scrollRef = useRef<ScrollView>(null);
 
-  const liveSet = useMemo(() => store.getLiveSet(), [store]);
+  const [selectedSetId, setSelectedSetId] = useState<string>(() => store.getLiveSet().id);
+  const liveSet = useMemo(() => store.getSetById(selectedSetId), [store, selectedSetId]);
+  const topTracks = useMemo(() => store.getTopTracksForSet(selectedSetId), [store, selectedSetId]);
   const banner = useMemo(() => store.getFanReliefBanner(), [store]);
 
   const [sentiment, setSentiment] = useState(() => store.getSentiment());
   const [lineup, setLineup] = useState<readonly LineupEntry[]>(() => store.getLineup());
+  const carouselEntries = useMemo(
+    () => store.getCarouselEntriesForSelected(selectedSetId),
+    [store, selectedSetId, lineup]
+  );
   const [activeCamera, setActiveCamera] = useState<LiveCamera | null>(null);
   const [lightshowCue, setLightshowCue] = useState<PreparedCue | null>(null);
   const [activePattern, setActivePattern] = useState<ArtistLightshowPattern>(() =>
@@ -126,6 +133,11 @@ export function StageScreen({
     [store]
   );
 
+  const handleSelectLineupEntry = useCallback((entry: LineupEntry) => {
+    setSelectedSetId(entry.id);
+    scrollRef.current?.scrollTo({ y: 0, animated: true });
+  }, []);
+
   const handlePlayTrack = useCallback((track: TopTrack) => {
     void openDeepLink(track.outboundUrl ?? track.previewUrl ?? "");
   }, []);
@@ -162,6 +174,7 @@ export function StageScreen({
       </View>
 
       <ScrollView
+        ref={scrollRef}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[
           styles.scrollContent,
@@ -189,7 +202,7 @@ export function StageScreen({
         />
 
         <TopTracksBand
-          tracks={store.getTopTracks()}
+          tracks={topTracks}
           copy={copy}
           themeMode={themeMode}
           tokens={tokens}
@@ -207,11 +220,12 @@ export function StageScreen({
         />
 
         <UrmeazaCarousel
-          entries={lineup}
+          entries={carouselEntries}
           copy={copy}
           themeMode={themeMode}
           tokens={tokens}
           onToggleBell={handleToggleBell}
+          onSelectEntry={handleSelectLineupEntry}
         />
       </ScrollView>
 

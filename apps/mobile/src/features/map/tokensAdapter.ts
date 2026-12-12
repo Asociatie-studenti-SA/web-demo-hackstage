@@ -59,6 +59,11 @@ export interface MapLayerColors {
   pinFood: string;
   /** Z-5 safety pin halo ring + accessible cased stroke. */
   safetyHalo: string;
+  /** High-contrast pure white & dark slate inks invariant across dark/light themes. */
+  pinInk: string;
+  darkInk: string;
+  /** High-contrast orchid link/action text legible on light and dark surfaces. */
+  accentText: string;
   /** Z-6 user live beacon. */
   userBeacon: string;
   /** Storm evacuation corridors: amber shelter, cyan train/DN39 exit. */
@@ -69,6 +74,7 @@ export interface MapLayerColors {
   controlInk: string;
   controlMutedInk: string;
   controlHairline: string;
+  controlInputBorder: string;
   stormBanner: string;
 }
 
@@ -99,7 +105,10 @@ export function getMapLayerColors(mode: ThemeMode = DEFAULT_THEME_MODE): MapLaye
     pinExit: tokens.status.warning,
     pinStage: tokens.brand.orchidStart,
     pinFood: tokens.accent.bronze,
-    safetyHalo: tokens.bg.canvas,
+    safetyHalo: THEME_TOKENS.light_plum.bg.canvas,
+    pinInk: THEME_TOKENS.light_plum.bg.canvas,
+    darkInk: THEME_TOKENS.light_plum.text.primary,
+    accentText: tokens.brand.orchidText,
     userBeacon: tokens.brand.navy,
     stormShelter: tokens.accent.gold,
     stormExit: tokens.status.positive,
@@ -107,6 +116,7 @@ export function getMapLayerColors(mode: ThemeMode = DEFAULT_THEME_MODE): MapLaye
     controlInk: tokens.text.primary,
     controlMutedInk: tokens.text.muted,
     controlHairline: tokens.border.hairline,
+    controlInputBorder: tokens.border.input,
     stormBanner: tokens.status.warning,
   };
 }
