@@ -3,8 +3,8 @@ STAGEBUDDY — LISTA FIXURILOR DE PORTAT ULTERIOR IN REPO-UL ORIGINAL HACKSTAGE
 ================================================================================
 Repo Demo        : https://github.com/Asociatie-studenti-SA/web-demo-hackstage
 Repo Original    : https://github.com/Asociatie-studenti-SA/HackStage (neatins)
-Data             : 2026-12-12
-Teste verificate : check-invariants OK (6/6), Node 687/687 pass, Python 92/92 pass
+Data             : 2026-12-13
+Teste verificate : check-invariants OK (6/6), Node 695/695 pass (shared 199 + supabase 277 + apps/e2e 219), Python 92/92 pass
 
 Acest fișier documentează toate modificările aplicate în `web-demo-hackstage`
 (exclusiv în acest repo), astfel încât să poată fi aplicate curat și în
@@ -273,6 +273,22 @@ Ce s-a adăugat:
   - Artistul activ LIVE (`ALBERT NBN`) îi ia locul artistului selectat în
     caruselul `Urmează:`, evidențiat distinct (fundal `orchidStart`, contur coral,
     badge `● LIVE NOW` și tap direct pentru revenirea la setul live).
+
+--------------------------------------------------------------------------------
+FIX 13: PR #1 (`feat/ops-lightshow-patterns`) — TITLU "STAGE" + OPS LIGHT SHOW STUDIO + FIXURI INTEGRARE
+--------------------------------------------------------------------------------
+Fișiere modificate / adăugate:
+  - `packages/shared/src/stage/{lightshowPatterns.ts,index.ts}` (`evaluatePatternAtTime`, `LIGHTSHOW_ARTISTS`, clamp PSE `<= 2.5 Hz` / `<= 0.5 Hz` Gentle Glow)
+  - `apps/studio-web/src/components/OpsLightshowPanel.tsx`, `OpsConsole.tsx`, `app/api/ops/route.ts`, `src/lib/{opsStore.ts,lightshowPatterns.ts}`, `web-demo/src/shims/studio-fetch-shim.ts`
+  - `apps/mobile/src/features/stage/{i18n.ts,lightshow.ts,StageScreen.tsx,LightshowOverlay.tsx,sandboxApi.ts}`
+  - `apps/mobile/tests/stage-screen.test.ts`, `apps/studio-web/tests/opsConsole.test.ts`, `packages/shared/test/stage.test.ts`
+
+Ce aduce PR #1 + ce s-a reparat la integrarea pe `main`:
+  - Titlul paginii în RO devine `"Stage"` (păstrând tab-ul din bară `"Scenă"`), iar Ops Console primește tab-ul `Light Show Studio` cu matrice spațială 2D, generator text pixelat / forme geometrice și sincronizare LIVE spre aplicația mobilă (`localStorage` + `BroadcastChannel`).
+  - Fix 13a (`sandboxApi.ts`): aliniat `set-mgk` `artist.id` de la `"art-mgk666"` la `"art-mgk"`, pentru sincronizarea tuturor celor 4 artiști Costinești (`art-albert-nbn`, `art-alex-velea`, `art-mgk`, `art-carlas-dreams`).
+  - Fix 13b (`StageScreen.tsx`): apel imediat `syncFromStorage()` în `useEffect([liveSet.artist.id])` ca schimbarea artistului din `Urmează:` să încarce instant patternul său activ, fără a aștepta un nou eveniment de storage.
+  - Fix 13c (`LightshowOverlay.tsx`): înlocuit accentele mov (`orchidStart`/`orchidEnd`) de pe butonul și selectorul `Sector` cu alb/negru pur (`blitz.on`/`blitz.off`), respectând simularea strict alb-negru de blitz.
+  - Fix 13d (`opsStore.ts`): uniformizat badge-ul live din `Light Show Studio` (`"LIVE NOW"` în loc de `"LIVE ACUM"`).
 
 --------------------------------------------------------------------------------
 CUM SE PORTĂ ÎNAPOI ÎN REPO-UL `HackStage`
