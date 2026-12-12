@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef } from "react";
-import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
 import type { Locale, SafetyIssueTag, SafetyPhotoAttachment } from "./contracts.ts";
@@ -80,12 +80,17 @@ export function SafetyFeedbackSheet({
           backgroundColor: palette.tokens.bg.surface,
           borderTopLeftRadius: 28,
           borderTopRightRadius: 28,
+          maxHeight: "88%",
           paddingHorizontal: 18,
           paddingTop: 12,
           paddingBottom: 22,
           borderTopWidth: palette.borderWidth,
           borderColor: palette.tokens.border.hairline,
           gap: 14,
+        },
+        sheetScrollContent: {
+          gap: 14,
+          paddingBottom: 4,
         },
         handle: {
           width: 44,
@@ -338,6 +343,10 @@ export function SafetyFeedbackSheet({
             </Pressable>
           </View>
 
+          <ScrollView
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={styles.sheetScrollContent}
+          >
           <Text style={styles.question}>{copy.safety.question}</Text>
 
           <View style={styles.thumbsRow}>
@@ -459,6 +468,7 @@ export function SafetyFeedbackSheet({
               </LinearGradient>
             </Pressable>
           ) : null}
+          </ScrollView>
         </View>
       </SafeAreaView>
     </Modal>

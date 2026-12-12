@@ -1,6 +1,5 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { LinearGradient } from "expo-linear-gradient";
 import { Image } from "expo-image";
 import type { Locale, SentimentSnapshot, StageChip, StageSet } from "./contracts";
 import type { StageCopy } from "./i18n";
@@ -50,6 +49,7 @@ export function LiveHero({
         accessibilityRole="button"
         accessibilityLabel={copy.openArtistA11y}
         onPress={onOpenArtist}
+        style={styles.heroBody}
       >
         <View style={styles.topRow}>
           <Text style={[styles.stageLabel, { color: inks.onDarkMuted }]}>
@@ -66,18 +66,13 @@ export function LiveHero({
         <View style={styles.artistRow}>
           <Text style={[styles.artistName, { color: inks.onDarkSurface }]}>{set.artist.name}</Text>
           {set.artist.cutoutUrl ? (
-            <View style={styles.cutoutWrap}>
+            <View style={[styles.cutoutWrap, { borderColor: inks.chipBorder }]}>
               <Image
                 source={{ uri: set.artist.cutoutUrl }}
                 style={styles.cutout}
-                contentFit="contain"
+                contentFit="cover"
                 recyclingKey={set.artist.id}
                 accessibilityIgnoresInvertColors
-              />
-              <LinearGradient
-                colors={[inks.cutoutScrim, tokens.brand.plum]}
-                style={styles.cutoutScrim}
-                pointerEvents="none"
               />
             </View>
           ) : null}
@@ -156,6 +151,9 @@ const styles = StyleSheet.create({
     padding: 18,
     gap: 16
   },
+  heroBody: {
+    gap: 14
+  },
   topRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -179,30 +177,27 @@ const styles = StyleSheet.create({
   },
   artistRow: {
     flexDirection: "row",
-    alignItems: "flex-end",
+    alignItems: "center",
     justifyContent: "space-between",
-    minHeight: 72
+    gap: 12,
+    minHeight: 92
   },
   artistName: {
-    fontSize: 32,
+    fontSize: 30,
     fontWeight: "700",
     letterSpacing: 0.5,
     flexShrink: 1
   },
   cutoutWrap: {
-    width: 108,
-    height: 108
+    width: 92,
+    height: 92,
+    borderRadius: 18,
+    overflow: "hidden",
+    borderWidth: 1.5
   },
   cutout: {
     width: "100%",
     height: "100%"
-  },
-  cutoutScrim: {
-    position: "absolute",
-    left: 0,
-    right: 0,
-    bottom: 0,
-    height: 36
   },
   chipGrid: {
     flexDirection: "row",
@@ -213,15 +208,16 @@ const styles = StyleSheet.create({
     borderRadius: STAGE_UI_GEOMETRY.chipRadius,
     borderWidth: 1,
     paddingVertical: 8,
-    paddingHorizontal: 14,
-    minWidth: "47%"
+    paddingHorizontal: 12,
+    width: "48%"
   },
   chipText: {
     fontSize: 13,
     fontWeight: "600"
   },
   progressBlock: {
-    gap: 6
+    gap: 6,
+    marginTop: 4
   },
   progressTrack: {
     height: 6,

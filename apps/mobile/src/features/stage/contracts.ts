@@ -34,6 +34,7 @@ export interface TopTrack {
   /** Outbound music-service deep link; null when only in-app preview exists. */
   readonly outboundUrl: string | null;
   readonly previewUrl: string | null;
+  readonly coverUrl?: string | null;
 }
 
 export interface LiveCamera {

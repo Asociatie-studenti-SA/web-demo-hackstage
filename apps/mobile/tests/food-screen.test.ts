@@ -367,8 +367,9 @@ test("White Island 118B 45x45 QR stays #000 on #FFFFFF with >=4-mod quiet zone &
 });
 
 test("+1h safety sheet keeps Nearest Medical CTA consent-free, Art. 9 unchecked, EXIF <300KB, +6h uses 0 push slots", () => {
-  assert.equal(SAFETY_PILL_IDS.length, 5);
+  assert.equal(SAFETY_PILL_IDS.length, 6);
   assert.deepEqual([...SAFETY_ISSUE_ORDER], [...SAFETY_PILL_IDS]);
+  assert.ok(SAFETY_PILL_IDS.includes("bad_customer_service"));
   assert.equal(WELLNESS_PUSH_SLOTS_USED, 0);
 
   const store = new FoodSandboxStore();
@@ -384,9 +385,14 @@ test("+1h safety sheet keeps Nearest Medical CTA consent-free, Art. 9 unchecked,
   assert.ok(thumbsUp.closeDelayMs < 850);
   assert.equal(thumbsUp.nextState.closingFast, true);
 
-  // 👎 -> Stage 2 -> stomach_pain -> Stage 3
+  // 👎 -> Stage 2 -> bad_customer_service stays non-medical and submits without Art. 9
   const stage2 = selectThumbsDown(stage1);
   assert.equal(stage2.stage, 2);
+  const serviceIssue = toggleSafetyIssueTag(stage2, "bad_customer_service");
+  assert.equal(serviceIssue.stage, 2);
+  assert.equal(canSubmitSafetyReport(serviceIssue), true);
+
+  // stomach_pain -> Stage 3
   const stage3 = toggleSafetyIssueTag(stage2, "stomach_pain");
   assert.equal(stage3.stage, 3);
 

@@ -1,11 +1,13 @@
 import React, { useCallback } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { FlashList } from "@shopify/flash-list";
+import { Image } from "expo-image";
+import { LinearGradient } from "expo-linear-gradient";
 import type { TopTrack } from "./contracts";
 import type { StageCopy } from "./i18n";
 import { STAGE_UI_GEOMETRY } from "./motion";
 import { ChevronRightIcon, PlayIcon } from "./StageIcons";
-import { type ThemeMode, type ThemeTokens } from "./tokensAdapter";
+import { colorWithAlpha, type ThemeMode, type ThemeTokens } from "./tokensAdapter";
 
 export interface TopTracksBandProps {
   readonly tracks: readonly TopTrack[];
@@ -32,6 +34,21 @@ export function TopTracksBand({
         onPress={() => onPlay(item)}
         style={[styles.trackCard, { backgroundColor: tokens.brand.plum }]}
       >
+        {item.coverUrl ? (
+          <>
+            <Image
+              source={{ uri: item.coverUrl }}
+              style={StyleSheet.absoluteFill}
+              contentFit="cover"
+              recyclingKey={item.id}
+            />
+            <LinearGradient
+              colors={[colorWithAlpha(tokens.brand.plum, 0.22), colorWithAlpha(tokens.brand.plum, 0.92)]}
+              style={StyleSheet.absoluteFill}
+              pointerEvents="none"
+            />
+          </>
+        ) : null}
         <View style={[styles.playBadge, { backgroundColor: tokens.brand.orchidEnd }]}>
           <PlayIcon color={tokens.bg.canvas} size={18} />
         </View>
@@ -103,7 +120,8 @@ const styles = StyleSheet.create({
     borderRadius: STAGE_UI_GEOMETRY.trackCardRadius,
     marginRight: 12,
     padding: 12,
-    justifyContent: "space-between"
+    justifyContent: "space-between",
+    overflow: "hidden"
   },
   playBadge: {
     width: 32,

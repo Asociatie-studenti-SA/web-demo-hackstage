@@ -115,13 +115,14 @@ export interface FoodOrder {
   readonly completed_at_ms: number | null;
 }
 
-/** Strictly the 5 structured +1h issue pills; zero free-text accepted. */
+/** Strictly structured +1h issue pills; zero free-text accepted. */
 export type SafetyIssueTag =
   | "stomach_pain"
   | "nausea"
   | "cold_food"
   | "long_wait"
-  | "wrong_order";
+  | "wrong_order"
+  | "bad_customer_service";
 
 export interface SafetyPhotoAttachment {
   readonly uri: string;

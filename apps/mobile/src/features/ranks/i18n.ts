@@ -74,7 +74,7 @@ export const RANKS_COPY: Readonly<Record<Locale, RanksCopyBundle>> = {
     backLabel: "Înapoi la Clasament",
     resetPrefix: "Reset",
     offlineSavedBadge: "Mod offline · Clasament salvat",
-    demoSnapshotBadge: "Live Demo + Snapshot",
+    demoSnapshotBadge: "Live Demo",
     liveBadge: "Live",
     windows: {
       today: "Azi",
@@ -88,7 +88,7 @@ export const RANKS_COPY: Readonly<Record<Locale, RanksCopyBundle>> = {
     },
     groups: {
       topClips: "Top Clipuri",
-      mapExplorer: "Explorator Sigur",
+      mapExplorer: "Map Explorer",
     },
     metrics: {
       views: "Vizualizări",
@@ -127,7 +127,7 @@ export const RANKS_COPY: Readonly<Record<Locale, RanksCopyBundle>> = {
       adult18: "18+",
       first100Short: "Primii 100",
       first100Divider: "PRIMII 100 VERIFICAȚI",
-      quarantined: "Verificare automată în curs",
+      quarantined: "Under review",
       creatorProNeeded: "Cont Creator Pro necesar pe IG/FB",
       creatorProGuideCta: "Ghid 20s",
     },
@@ -168,7 +168,7 @@ export const RANKS_COPY: Readonly<Record<Locale, RanksCopyBundle>> = {
     backLabel: "Back to Rankings",
     resetPrefix: "Reset",
     offlineSavedBadge: "Offline · Saved ranks",
-    demoSnapshotBadge: "Live Demo + Snapshot",
+    demoSnapshotBadge: "Live Demo",
     liveBadge: "Live",
     windows: {
       today: "Today",

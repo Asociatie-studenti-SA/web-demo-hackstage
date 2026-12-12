@@ -8,7 +8,7 @@ import type {
 import { SAFETY_ISSUE_ORDER } from "./i18n.ts";
 import { FOOD_GEOMETRY } from "./tokensAdapter.ts";
 
-/** Strictly 5 structured +1h issue pills; zero free-text input exists. */
+/** Strictly structured +1h issue pills; zero free-text input exists. */
 export const SAFETY_PILL_IDS: readonly SafetyIssueTag[] = SAFETY_ISSUE_ORDER;
 
 /** Issue pills that reveal Stage 3 (Zero-Consent Medical CTA + Art. 9 checkbox). */

@@ -304,7 +304,7 @@ export function PortalApp(): React.ReactElement {
           <div className="portal-mark">SB</div>
           <div>
             <div className="portal-title">StageBuddy · Self-Hosted Web Demo</div>
-            <div className="portal-sub">Unmodified HackStage Monorepo · 100% Client Sandbox</div>
+            <div className="portal-sub">StageBuddy Web Demo · 100% Client Sandbox</div>
           </div>
         </div>
 
@@ -323,6 +323,9 @@ export function PortalApp(): React.ReactElement {
         </nav>
 
         <div className="portal-links">
+          <a className="portal-link" href="./fixes-to-port-to-hackstage.txt" target="_blank" rel="noreferrer">
+            Fixes List (.txt)
+          </a>
           <a className="portal-link" href="./bugs-and-incompatibilities.txt" target="_blank" rel="noreferrer">
             Bugs Report (.txt)
           </a>

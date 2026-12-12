@@ -4,8 +4,9 @@ STAGEBUDDY (HACKSTAGE 2026) — BUGS & INCOMPATIBILITIES AUDIT REPORT
 Source Repository : https://github.com/Asociatie-studenti-SA/HackStage (HEAD main)
 Web Demo Port     : https://github.com/Asociatie-studenti-SA/web-demo-hackstage
 Audit Date        : 2026-12-12
-Policy            : Upstream source files (apps/, packages/, services/, supabase/,
-                    scripts/, tests/) were left 100% unmodified (`git diff` = 0 bytes).
+Policy            : Upstream `Asociatie-studenti-SA/HackStage` remains untouched
+                    (`no_push`). Note: `web-demo-hackstage` later received targeted
+                    UX/content fixes logged in `fixes-to-port-to-hackstage.txt`.
 
 --------------------------------------------------------------------------------
 1. EXECUTIVE SUMMARY & BASELINE TEST VERIFICATION
@@ -30,6 +31,7 @@ browser exposed:
 ### 2.1 `apps/mobile` (React Native / Expo Router)
 
 [HIGH] 1. `Hartă` (`MapScreen`) renders stub views, stacks Z-5 pins at (0,0), and ignores AppState
+  [STATUS IN WEB-DEMO-HACKSTAGE: FIXED — SEE `fixes-to-port-to-hackstage.txt` FIX 1]
   - File(s): `apps/mobile/app/(tabs)/map.tsx:55, 68-76, 94-95, 109-112, 118-200, 309-354`
   - Root Cause:
     1) `MapScreen` accepts `locale`, `themeMode`, `enabledTiers`, `friends`, and

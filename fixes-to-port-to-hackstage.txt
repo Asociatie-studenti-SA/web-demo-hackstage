@@ -1,0 +1,171 @@
+================================================================================
+STAGEBUDDY — LISTA FIXURILOR DE PORTAT ULTERIOR IN REPO-UL ORIGINAL HACKSTAGE
+================================================================================
+Repo Demo        : https://github.com/Asociatie-studenti-SA/web-demo-hackstage
+Repo Original    : https://github.com/Asociatie-studenti-SA/HackStage (neatins)
+Data             : 2026-12-12
+Teste verificate : check-invariants OK (6/6), Node 683/683 pass, Python 92/92 pass
+
+Acest fișier documentează toate modificările aplicate în `web-demo-hackstage`
+(exclusiv în acest repo), astfel încât să poată fi aplicate curat și în
+`Asociatie-studenti-SA/HackStage`.
+
+--------------------------------------------------------------------------------
+FIX 1: HARTĂ INTERACTIVĂ (PAN, ZOOM + / -, PIN-URI, FILTRE, DOCK CLEARANCE)
+--------------------------------------------------------------------------------
+Fișier modificat:
+  - `apps/mobile/app/(tabs)/map.tsx`
+
+Ce era stricat înainte:
+  - Canvas-ul hărții avea zone și pini `position: "absolute"` fără coordonate
+    `left`/`top`, deci toți pinii Z-5 (`Medical`, `WC`, `Info`, `Apă`, `Ieșire`)
+    se suprapuneau în `(0,0)` în spatele titlului `Hartă`.
+  - Nu exista suport de deplasare (pan/drag) pe hartă.
+  - Butoanele `+` și `-` schimbau doar textul `z15.5 -> z15.8`, fără zoom vizual.
+  - Filtrele (`Scene`, `Mâncare`, `WC`, `Info`, `Medical`), căutarea și butonul
+    `Prieteni` nu erau interactive.
+  - `MapScreen` ignora `AppStateContext` (temă/limbă) și `useLocalSearchParams().poi`.
+  - Cardul de jos (`Storm Mode` / `Distribuie`) era parțial acoperit de bara
+    plutitoare de jos (`FloatingPillDock`).
+
+Ce s-a reparat:
+  1. Conectare sigură la `useAppState()`, `useRouter()` și `useLocalSearchParams()`
+     (cu fallback `try/catch` ca testele unitare fără provider să treacă în continuare).
+  2. Proiecție reală `LatLng -> (x, y)` pe o lume virtuală `640x640` (`mapWorld`),
+     cu zonele (`VENUE_ZONES`), graf pietonal (`VENUE_WALK_EDGES`), traseu punctat
+     SVG (`Polyline`), pinii de scenă/mâncare, beacon-ul utilizatorului și pinii
+     Z-5 (`Medical`, `WC`, `Info`, `Apă`, `Ieșire`) poziționați distinct.
+  3. Deplasare prin drag/pan (`PanResponder`) cu clamping și recentrare (`⌖`).
+  4. Zoom vizual real pe `+` și `-` (`scale` `1.0x .. 2.35x` legat de `EDGE_ZOOM`
+     detents `z15.5 .. z19.0`, plus fix debounce la click rapid).
+  5. Filtre interactive (`Scene`, `Mâncare`, `WC`, `Info`, `Medical`), căutare
+     funcțională și buton `Prieteni` activ (`router.push("/friends")`). La click pe
+     pin sau filtru, harta centrează pinul și afișează `Traseu` + distanța/timpul.
+  6. Ridicare `bottomCard` deasupra `FloatingPillDock` (`marginBottom: Math.max(bottomInset, 12) + 78`).
+
+--------------------------------------------------------------------------------
+FIX 2: POZA ARTISTULUI PE "PE SCENĂ" (ALBERT NBN)
+--------------------------------------------------------------------------------
+Fișier modificat:
+  - `apps/mobile/src/features/stage/sandboxApi.ts`
+  - `apps/mobile/src/features/stage/LiveHero.tsx`
+
+Ce era stricat înainte:
+  - `artist.cutoutUrl` folosea URI-ul intern `stagebuddy://cutout/albert-nbn`
+    (nu exista o imagine reală) și `LiveHero` aplica `contentFit="contain"` cu un
+    scrim opac peste partea de jos a imaginii.
+
+Ce s-a reparat:
+  - Înlocuit `cutoutUrl` cu poza publică reală verificată (HTTP 200) a lui Albert NBN
+    (`https://cdn-images.dzcdn.net/images/cover/222a129b7b9960817a5516a1aa7100a2/500x500-000000-80-0-0.jpg`).
+  - Încadrat portretul în card rotunjit `92x92` (`borderRadius: 18`, `contentFit="cover"`,
+    border subtil) și eliminat scrim-ul care tăia imaginea.
+
+--------------------------------------------------------------------------------
+FIX 3: SUPRAPUNERE PE "PE SCENĂ" (BARA START/FINAL VS LIGHT SHOW / TEMPERATURĂ)
+--------------------------------------------------------------------------------
+Fișier modificat:
+  - `apps/mobile/src/features/stage/LiveHero.tsx`
+
+Ce era stricat înainte:
+  - `<Pressable>`-ul din interiorul `LiveHero` nu avea `gap`, iar `chip` avea
+    `minWidth: "47%"`, făcând ca în anumite layout-uri bara de progres
+    (`Start 21:30` / `Final 22:30`) să se lipească sau să se suprapună peste
+    butoanele `✦ Light show` și `Senin 20°C`.
+
+Ce s-a reparat:
+  - Adăugat `heroBody: { gap: 14 }` pe `<Pressable>`, `width: "48%"` pe `chip` și
+    `marginTop: 4` pe `progressBlock`, garantând separare clară și zero overlap.
+
+--------------------------------------------------------------------------------
+FIX 4: PIESE REALE ALE ARTISTULUI LA "CELE MAI ASCULTATE PIESE"
+--------------------------------------------------------------------------------
+Fișiere modificate:
+  - `apps/mobile/src/features/stage/contracts.ts` (câmp opțional `coverUrl`)
+  - `apps/mobile/src/features/stage/sandboxApi.ts`
+  - `apps/mobile/src/features/stage/TopTracksBand.tsx`
+
+Ce era stricat înainte:
+  - Lista conținea 3 piese fictive (`Noapte bună`, `Fără somn`, `Lumini pe mare`).
+
+Ce s-a reparat:
+  - Înlocuit cu 5 piese reale verificate ale lui Albert NBN (cu linkuri reale și
+    coperți reale verificate HTTP 200):
+      1. `Victoria`       (https://www.deezer.com/track/2583644182)
+      2. `Terorist`       (https://www.deezer.com/track/2132759577)
+      3. `Știu ce vrea`   (https://www.deezer.com/track/4172269592)
+      4. `BENZ`           (https://www.deezer.com/track/2132759527)
+      5. `KraZy`          (https://www.deezer.com/track/1589785922)
+  - `TopTracksBand.tsx` randează coperta reală cu un gradient plum subtil pentru
+    lizibilitate maximă.
+
+--------------------------------------------------------------------------------
+FIX 5: OPȚIUNE "BAD CUSTOMER SERVICE" LA RAPORTARE PROBLEMĂ ÎN "MÂNCARE"
+--------------------------------------------------------------------------------
+Fișiere modificate:
+  - `apps/mobile/src/features/food/contracts.ts`
+  - `apps/mobile/src/features/food/i18n.ts`
+  - `apps/mobile/src/features/food/safetyFunnel.ts`
+  - `apps/mobile/src/features/food/SafetyFeedbackSheet.tsx`
+  - `apps/mobile/tests/food-screen.test.ts`
+
+Ce s-a adăugat:
+  - Adăugat tag-ul `"bad_customer_service"` în `SafetyIssueTag`, `SAFETY_ISSUE_ORDER`
+    și `FOOD_COPY.{ro,en}.safety.pills` cu eticheta `"Bad customer service"`.
+  - Tag-ul este non-medical (permite trimiterea directă fără bifa GDPR Art. 9).
+  - Adăugat `ScrollView` + `maxHeight: "88%"` în `SafetyFeedbackSheet.tsx` ca
+    toate cele 6 pastile (inclusiv `"Bad customer service"`) și butonul
+    `Trimite feedback` să rămână complet vizibile/scrollabile pe ecrane scurte.
+  - Notă pentru portarea completă în `HackStage`: actualizați în paralel și
+    `packages/shared/src/food/safetyStats.ts`, `supabase/functions/food-menu/validation.ts`
+    și constrângerea `CHECK` din `supabase/migrations/20261212500000_tier5_food_and_safety.sql`
+    (lăsate intenționat neatinse aici pentru compatibilitate cu testele backend existente).
+
+--------------------------------------------------------------------------------
+FIX 6: CURĂȚARE TRADUCERI STÂNGACE (TERMENI TECH/FESTIVAL PĂSTRAȚI ÎN ENGLEZĂ)
+--------------------------------------------------------------------------------
+Fișiere modificate:
+  - `apps/mobile/src/features/stage/i18n.ts`:
+      `LIVE ACUM` -> `LIVE NOW`, `Pulsul publicului LIVE` -> `Live Vibe`,
+      `Transmisiune live` -> `Live Stream`, `Camera scenă/public` -> `Stage Cam` / `Crowd Cam`,
+      `Lumină blândă` -> `Gentle Glow`, `Început` -> `Start`.
+  - `apps/mobile/src/features/video/i18n.ts`:
+      `Ciorne offline` -> `Drafts offline`, `Reia upload-ul` -> `Retry upload`,
+      `Schimbă Vibe` -> `Switch Vibe`, `Prieteni (urmărire reciprocă)` -> `Prieteni (mutuals)`.
+  - `apps/mobile/src/features/partners/i18n.ts`:
+      `Brief & Dezvăluire` -> `Brief & Disclosure`, `Reverifică statistici` -> `Refresh stats`,
+      `Potrivire` -> `Match`, `Voce / Mic Original` -> `Original Mic / Voice Only`,
+      `Escrow: BLOCAT -> ...` -> `Escrow: Locked -> T24 -> T72h + Vision` (și `LOCKED` în EN),
+      `pentru țintă` -> `followers`.
+  - `apps/mobile/src/features/food/i18n.ts`:
+      `Selectează etichetele relevante (fără text liber).` -> `Selectează ce nu a fost în regulă.`,
+      `Consimțământ explicit Art. 9 RGPD pentru triaj sanitar` -> `Accept procesarea datelor de sănătate (GDPR Art. 9) pentru verificare medicală`,
+      `CHECK-IN +6H · FĂRĂ PUSH` -> `CHECK-IN +6H`.
+  - `apps/mobile/src/features/ranks/i18n.ts`:
+      `Explorator Sigur` -> `Map Explorer`, `Verificare automată în curs` -> `Under review`.
+  - `apps/mobile/src/features/settings/i18n.ts`:
+      `Identificator (@tag)` -> `Handle (@username)`, `tag` -> `handle` în eroarea de validare,
+      `Mod Nocturn` -> `Night OLED`, `Mod Soare` -> `Sunlight Mode`,
+      `modul vizitator` -> `Guest Mode`,
+      `Simulator Indoor HALO activ/oprit` -> `Indoor Walk Simulator: ON/OFF`.
+  - `apps/mobile/src/features/map/i18n.ts`:
+      `Mod furtună activ/oprit` -> `Storm Mode: ON/OFF`,
+      `Simulator interior activ` -> `Indoor Walk Simulator: ON`.
+  - `apps/studio-web/src/lib/i18n.ts`:
+      `Oglindă Demo /demo` -> `Live Demo /demo`, `Consolă Ops /ops` -> `Ops Console /ops`,
+      `Mod Nocturn` -> `Night OLED`, `Mod Soare` -> `Sunlight Mode`,
+      `Coadă selecție WBT & Artist Manager` -> `WBT & Artist Manager Swipe Deck`,
+      `Scor utilizabilitate` -> `Usability Score`, `Siguranță PR: CURAT` -> `PR Safety: CLEAN`.
+
+--------------------------------------------------------------------------------
+CUM SE PORTĂ ÎNAPOI ÎN REPO-UL `HackStage`
+--------------------------------------------------------------------------------
+Din directorul `web-demo-hackstage`, poți inspecta exact patch-ul față de `HackStage`:
+  git diff upstream/main -- apps/
+
+Apoi aplică patch-ul pe branch nou în `HackStage` și rulează:
+  node scripts/check-invariants.mjs
+  npm run test:shared
+  npm run test:supabase
+  node --test apps/mobile/tests/*.test.* apps/studio-web/tests/*.test.* tests/e2e/*.test.*
+================================================================================

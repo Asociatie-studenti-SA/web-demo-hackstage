@@ -38,24 +38,43 @@ const HERO_CHIPS: readonly StageChip[] = [
 const TOP_TRACKS: readonly TopTrack[] = [
   {
     id: "trk-nbn-1",
-    title: "Noapte bună",
+    title: "Victoria",
     rank: 1,
-    outboundUrl: "https://open.spotify.com/track/nbn1",
-    previewUrl: "stagebuddy://preview/trk-nbn-1"
+    outboundUrl: "https://www.deezer.com/track/2583644182",
+    previewUrl: "stagebuddy://preview/trk-nbn-1",
+    coverUrl: "https://cdn-images.dzcdn.net/images/cover/222a129b7b9960817a5516a1aa7100a2/250x250-000000-80-0-0.jpg"
   },
   {
     id: "trk-nbn-2",
-    title: "Fără somn",
+    title: "Terorist",
     rank: 2,
-    outboundUrl: "https://open.spotify.com/track/nbn2",
-    previewUrl: "stagebuddy://preview/trk-nbn-2"
+    outboundUrl: "https://www.deezer.com/track/2132759577",
+    previewUrl: "stagebuddy://preview/trk-nbn-2",
+    coverUrl: "https://cdn-images.dzcdn.net/images/cover/5a7cf890b5fc14a64be6579d14c7cb20/250x250-000000-80-0-0.jpg"
   },
   {
     id: "trk-nbn-3",
-    title: "Lumini pe mare",
+    title: "Știu ce vrea",
     rank: 3,
-    outboundUrl: null,
-    previewUrl: "stagebuddy://preview/trk-nbn-3"
+    outboundUrl: "https://www.deezer.com/track/4172269592",
+    previewUrl: "stagebuddy://preview/trk-nbn-3",
+    coverUrl: "https://cdn-images.dzcdn.net/images/cover/e4a82712f829ac1b132adc63e8c6fc8e/250x250-000000-80-0-0.jpg"
+  },
+  {
+    id: "trk-nbn-4",
+    title: "BENZ",
+    rank: 4,
+    outboundUrl: "https://www.deezer.com/track/2132759527",
+    previewUrl: "stagebuddy://preview/trk-nbn-4",
+    coverUrl: "https://cdn-images.dzcdn.net/images/cover/5a7cf890b5fc14a64be6579d14c7cb20/250x250-000000-80-0-0.jpg"
+  },
+  {
+    id: "trk-nbn-5",
+    title: "KraZy",
+    rank: 5,
+    outboundUrl: "https://www.deezer.com/track/1589785922",
+    previewUrl: "stagebuddy://preview/trk-nbn-5",
+    coverUrl: "https://cdn-images.dzcdn.net/images/cover/7bef690ba6deabef8372088573a36c76/250x250-000000-80-0-0.jpg"
   }
 ];
 
@@ -129,7 +148,8 @@ export class StageSandboxStore {
       artist: {
         id: "art-albert-nbn",
         name: "ALBERT NBN",
-        cutoutUrl: "stagebuddy://cutout/albert-nbn",
+        cutoutUrl:
+          "https://cdn-images.dzcdn.net/images/cover/222a129b7b9960817a5516a1aa7100a2/500x500-000000-80-0-0.jpg",
         bio: {
           bioRo: "Albert NBN aduce trap-ul românesc pe scena principală din Costinești.",
           bioEn: "Albert NBN brings Romanian trap to the Costinești main stage."
