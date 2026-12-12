@@ -35,7 +35,11 @@ registerExpoRouterRegistry({
 
 if (typeof window !== "undefined") {
   window.addEventListener("message", (event: MessageEvent) => {
-    const data = event.data as { readonly type?: string; readonly role?: string } | null;
+    const data = event.data as {
+      readonly type?: string;
+      readonly role?: string;
+      readonly preserveRoute?: boolean;
+    } | null;
     if (data?.type === "stagebuddy:set-demo-role" && typeof data.role === "string") {
       try {
         const key = "stagebuddy_app_state_v1";
@@ -51,7 +55,9 @@ if (typeof window !== "undefined") {
           app_role: data.role,
         };
         window.localStorage.setItem(key, JSON.stringify(existing));
-        window.location.hash = data.role === "wbt_ops" ? "#/vendor-scan" : "#/";
+        if (!data.preserveRoute) {
+          window.location.hash = data.role === "wbt_ops" ? "#/vendor-scan" : "#/";
+        }
         window.location.reload();
       } catch {
         // Ignore storage errors

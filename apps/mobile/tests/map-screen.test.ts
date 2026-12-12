@@ -70,6 +70,18 @@ import {
   type FriendLocation,
 } from "../src/features/map/friendPins.ts";
 import { formatExploredLabel, getMapCopy, MAP_I18N } from "../src/features/map/i18n.ts";
+import {
+  FOG_VISUAL_CONSTANTS,
+  createInitialFogControllerState,
+  enterFogOverride,
+  exitFogOverride,
+  findNearestPoiForPosition,
+  isFogBypassedForRole,
+  parseFogControllerState,
+  resolveMapFogVisibility,
+  serializeFogControllerState,
+  stepUserPosition,
+} from "../src/features/map/fogOverlayState.ts";
 import { FOG_TINT_ALPHA, getMapLayerColors, withAlpha } from "../src/features/map/tokensAdapter.ts";
 import { THEMES as SHARED_THEMES } from "../../../packages/shared/src/index.ts";
 
@@ -430,4 +442,99 @@ test("map copy uses Romanian comma-below diacritics and fills placeholders", () 
   assert.ok(!TURKISH_CEDILLA.test(JSON.stringify(MAP_I18N)));
   assert.equal(formatExploredLabel(ro, 68, 6, 8), "68% Explorat \u00b7 6/8 Zone");
   assert.equal(formatExploredLabel(getMapCopy("en"), 68, 6, 8), "68% Explored \u00b7 6/8 Zones");
+});
+
+// ---------------------------------------------------------------------------
+// Interactive Fog-of-War, Admin bypass, Medical Emergency & Storm restoration
+// ---------------------------------------------------------------------------
+
+test("admin and wbt_ops bypass fog completely while attendees see dense fog", () => {
+  assert.equal(isFogBypassedForRole("admin"), true);
+  assert.equal(isFogBypassedForRole("wbt_ops"), true);
+  assert.equal(isFogBypassedForRole("attendee"), false);
+  assert.equal(isFogBypassedForRole("artist_manager"), false);
+  assert.equal(isFogBypassedForRole(null), false);
+
+  const initial = createInitialFogControllerState();
+  const attendeeVis = resolveMapFogVisibility(initial, false);
+  assert.equal(attendeeVis.fogVisible, true);
+  assert.equal(attendeeVis.opacity, FOG_VISUAL_CONSTANTS.unexploredOpacity);
+  assert.equal(attendeeVis.reason, "normal_exploration");
+
+  const adminVis = resolveMapFogVisibility(initial, true);
+  assert.equal(adminVis.fogVisible, false);
+  assert.equal(adminVis.opacity, 0);
+  assert.equal(adminVis.reason, "admin_bypass");
+});
+
+test("walking clears persistent trail and unlocks scoring cells for attendees", () => {
+  let state = createInitialFogControllerState();
+  const startTrailLen = state.revealedPoints.length;
+  const startCellsLen = state.unlockedCellKeys.length;
+  assert.equal(startTrailLen, 1);
+  assert.ok(startCellsLen > 0);
+
+  state = stepUserPosition(state, "right", false);
+  state = stepUserPosition(state, "up", false);
+  state = stepUserPosition(state, "right", false);
+
+  assert.ok(state.revealedPoints.length > startTrailLen);
+  assert.ok(state.unlockedCellKeys.length > startCellsLen);
+  assert.ok(state.exploredDistanceM > 0);
+
+  const parsed = parseFogControllerState(serializeFogControllerState(state));
+  assert.ok(parsed);
+  assert.equal(parsed.unlockedCellKeys.length, state.unlockedCellKeys.length);
+  assert.equal(parsed.revealedPoints.length, state.revealedPoints.length);
+});
+
+test("Medical Emergency and Storm Mode lift fog completely and restore exact pre-override exploration", () => {
+  let state = createInitialFogControllerState();
+  state = stepUserPosition(state, "right", false);
+  state = stepUserPosition(state, "down", false);
+
+  const beforeCells = [...state.unlockedCellKeys];
+  const beforeTrail = [...state.revealedPoints];
+  const beforeDist = state.exploredDistanceM;
+
+  // Enter Medical Emergency -> fog lifts (0%)
+  const inMedical = enterFogOverride(state, "medical_emergency");
+  const medVis = resolveMapFogVisibility(inMedical, false);
+  assert.equal(medVis.fogVisible, false);
+  assert.equal(medVis.opacity, 0);
+  assert.equal(medVis.reason, "medical_emergency");
+
+  // Walking during emergency moves beacon without altering pre-emergency exploration snapshot
+  const walkedInMedical = stepUserPosition(stepUserPosition(inMedical, "left", false), "up", false);
+  assert.deepEqual(walkedInMedical.unlockedCellKeys, beforeCells);
+  assert.deepEqual(walkedInMedical.revealedPoints, beforeTrail);
+  assert.equal(walkedInMedical.exploredDistanceM, beforeDist);
+
+  // Finishing Medical Emergency restores exact pre-emergency exploration and re-enables fog
+  const afterMedical = exitFogOverride(walkedInMedical);
+  assert.equal(afterMedical.overrideMode, "none");
+  assert.deepEqual(afterMedical.unlockedCellKeys, beforeCells);
+  assert.deepEqual(afterMedical.revealedPoints, beforeTrail);
+  assert.equal(afterMedical.exploredDistanceM, beforeDist);
+  assert.equal(resolveMapFogVisibility(afterMedical, false).fogVisible, true);
+
+  // Storm Mode follows the exact same temporary lift + restore contract
+  const inStorm = enterFogOverride(afterMedical, "storm_mode");
+  assert.equal(resolveMapFogVisibility(inStorm, false).fogVisible, false);
+  assert.equal(resolveMapFogVisibility(inStorm, false).reason, "storm_mode");
+
+  const walkedInStorm = stepUserPosition(inStorm, "right", false);
+  const afterStorm = exitFogOverride(walkedInStorm);
+  assert.equal(afterStorm.overrideMode, "none");
+  assert.deepEqual(afterStorm.unlockedCellKeys, beforeCells);
+  assert.deepEqual(afterStorm.revealedPoints, beforeTrail);
+  assert.equal(resolveMapFogVisibility(afterStorm, false).fogVisible, true);
+});
+
+test("findNearestPoiForPosition resolves nearest Medical and Exit POIs", () => {
+  const medicalPois = VENUE_POIS.filter((p) => p.slug === "medical");
+  const exitPois = VENUE_POIS.filter((p) => p.slug === "exit");
+  const state = createInitialFogControllerState();
+  assert.equal(findNearestPoiForPosition(state.userPosition, medicalPois).slug, "medical");
+  assert.equal(findNearestPoiForPosition(state.userPosition, exitPois).slug, "exit");
 });

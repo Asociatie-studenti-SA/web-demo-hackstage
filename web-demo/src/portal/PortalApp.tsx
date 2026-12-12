@@ -116,7 +116,7 @@ export function PortalApp(): React.ReactElement {
     const next = !kdsRoleActive;
     setKdsRoleActive(next);
     mobileFrameRef.current?.contentWindow?.postMessage(
-      { type: "stagebuddy:set-demo-role", role: next ? "wbt_ops" : "attendee" },
+      { type: "stagebuddy:set-demo-role", role: next ? "wbt_ops" : "attendee", preserveRoute: true },
       "*",
     );
   };
