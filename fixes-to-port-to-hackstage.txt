@@ -334,6 +334,21 @@ Ce s-a schimbat:
   - Din `OpsConsole.tsx` au fost eliminate tab-ul `Light Show Studio` și cardul KPI `Patternuri Light Show` (rămân doar Venue Bundle, Food Safety și Brand Partner Escrow).
 
 --------------------------------------------------------------------------------
+FIX 17: PR #4 (`feat/food-real-nibiru-vendors`) — BRANDURI REALE NIBIRU 2026 & LOGO-URI ÎN MÂNCARE
+--------------------------------------------------------------------------------
+Fișiere modificate / adăugate:
+  - `apps/mobile/src/features/food/{FoodScreen.tsx,contracts.ts,i18n.ts,sandboxApi.ts,tokensAdapter.ts}`
+  - `web-demo/public/brands/{kfc.png,laprovincia.png,splendid-chicken.png,taco-bell.png,takis.png}`
+  - `supabase/functions/food-menu/{index.ts,store.ts,types.ts}`
+  - `supabase/migrations/20261212510000_food_real_nibiru_vendors.sql`
+  - `apps/mobile/tests/food-screen.test.ts`, `supabase/tests/{food-functions.test.mjs,food-schema.test.mjs}`
+
+Ce s-a schimbat:
+  - Standurile demo (`Dragon Wok`, `Mici de Costinești`, `Nibiru Tacos`, `Nibiru Green Bowl`, `Sea Gyros`) au fost înlocuite cu brandurile reale NIBIRU 2026 (`KFC`, `LaProvincia`, `Taco Bell`, `Splendid Chicken`, `Takis`) și meniuri reale (`Bucket 15 Hot Wings`, `Zinger Burger`, `Crunchwrap Supreme`, `4 Buffalo Chicken Tenders`, `Takis Fuego` etc.).
+  - Fiecare card de vendor afișează logo-ul oficial PNG prin `expo-image` pe plăci tematice (`logoPlates`: alb pentru logo-uri color, prună `#4A2552` pentru logo-ul alb `LaProvincia`, lizibile și în Dark Mode).
+  - Filtrele de bucătărie devin `% Oferte | Pui | Mexican | Tradițional | Snacks` (`oferte | pui | mexican | traditional | snacks`), cu migrare SQL (`food_vendors_cuisine_check`) și store Supabase aliniate (păstrând TVA dual 11%/21%, lock 18+ alcool/energizante și Load Shedding >= 35 min pe `LaProvincia`).
+
+--------------------------------------------------------------------------------
 CUM SE PORTĂ ÎNAPOI ÎN REPO-UL `HackStage`
 --------------------------------------------------------------------------------
 Din directorul `web-demo-hackstage`, poți inspecta exact patch-ul față de `HackStage`:
