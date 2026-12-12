@@ -59,6 +59,7 @@ import {
   attachValidatedPhoto,
   buildSafetyReportPayload,
   createInitialSafetySheetState,
+  hasMedicalIssueSelected,
   resolveSilentWellnessCard,
   selectThumbsDown,
   selectThumbsUp,
@@ -354,11 +355,12 @@ export function FoodScreen(): React.ReactElement {
 
   const handleOpenNearestMedical = useCallback(() => {
     setSafetyVisible(false);
-    router.push("/map?poi=medical");
+    router.push("/map?poi=medical&emergency=medical");
   }, [router]);
 
   const handleSubmitSafety = useCallback(() => {
     if (!safetySheet) return;
+    const isMedicalEmergency = hasMedicalIssueSelected(safetySheet.selectedTags);
     const payload = buildSafetyReportPayload(safetySheet);
     storeRef.current.submitSafetyReport(payload);
     setReportedOrderIds((prev) => {
@@ -369,7 +371,10 @@ export function FoodScreen(): React.ReactElement {
     triggerFoodSuccessHaptic();
     setSafetyVisible(false);
     setSafetySheet(null);
-  }, [safetySheet]);
+    if (isMedicalEmergency) {
+      router.push("/map?poi=medical&emergency=medical");
+    }
+  }, [router, safetySheet]);
 
   const handleWellnessAllGood = useCallback((orderId: string) => {
     triggerFoodSuccessHaptic();

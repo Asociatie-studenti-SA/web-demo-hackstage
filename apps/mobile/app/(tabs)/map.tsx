@@ -11,13 +11,25 @@ import {
 import { Image } from "expo-image";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import Svg, { Line, Polyline } from "react-native-svg";
+import Svg, {
+  Circle,
+  Defs,
+  Line,
+  Mask,
+  Polyline,
+  RadialGradient,
+  Rect,
+  Stop,
+} from "react-native-svg";
 
 import {
   CAMERA_LOCK,
   EDGE_ZOOM,
   FOG_TINT_ALPHA,
+  FOG_VISUAL_CONSTANTS,
   MAP_LAYERS,
+  MAP_WORLD_HEIGHT,
+  MAP_WORLD_WIDTH,
   SAFETY_POIS,
   VENUE_CENTER,
   VENUE_POIS,
@@ -27,25 +39,38 @@ import {
   canShareFogCard,
   computeExploredPct,
   createEdgeZoomState,
+  createInitialFogControllerState,
   detentToZoom,
+  enterFogOverride,
+  exitFogOverride,
+  findNearestPoiForPosition,
   formatExploredLabel,
   formatTraseuSummary,
   getLayerZIndex,
   getMapCopy,
   getMapLayerColors,
+  isFogBypassedForRole,
+  isInsideVenueBounds,
+  loadFogControllerState,
+  moveUserToWorldPoint,
   nudgeEdgeZoom,
+  projectLatLngToWorld,
   resolveFogRender,
+  resolveMapFogVisibility,
+  saveFogControllerState,
   solveTraseu,
+  stepUserPosition,
   visibleFriendPins,
   withAlpha,
   zonesExplored,
   type EdgeZoomState,
   type FriendLocation,
-  type LatLng,
   type MapFilterKey,
+  type MapFogControllerState,
   type MapLayerColors,
   type Traseu,
   type VenuePoi,
+  type WalkDirection,
 } from "../../src/features/map/index.ts";
 import {
   DEFAULT_LOCALE,
@@ -57,9 +82,11 @@ import type { Locale, ThemeMode } from "../../../../packages/shared/src/index.ts
 
 /**
  * Tab Hartă (Pages 5–7). Renders the strict 8-layer Z-Order with Z-5 safety
- * pins above the Z-3 Skia fog, the dotted orchid Traseu polyline, a 14-detent
- * Edge-Zoom stepper, Storm Mode (28% fog), the 9:16 Fog Share Card trigger, and
- * interactive pan/zoom/filter controls — all styled via StyleSheet.create off shared tokens.
+ * pins above the Z-3 Skia/SVG Fog-of-War, the dotted orchid Traseu polyline,
+ * a 14-detent Edge-Zoom stepper, persistent Fog-of-War exploration for attendees
+ * (bypassed for admin/wbt_ops), temporary full fog lift on Medical Emergency
+ * (+1h food review) and Storm Mode with exact snapshot restoration, and walk
+ * controls — all styled via StyleSheet.create off shared tokens.
  *
  * MapLibre runs with `androidView="texture"` (never a GLSurfaceView, so the
  * Skia mist composites correctly), pitch 0 and bearing 0 locked.
@@ -69,23 +96,10 @@ import type { Locale, ThemeMode } from "../../../../packages/shared/src/index.ts
 const DEMO_SIMULATOR_ENABLED = false;
 
 const NIBIRU_MAP_URI = "./harta-nibiru-2026.webp";
-const MAP_WORLD_WIDTH = 1200;
-const MAP_WORLD_HEIGHT = 630;
-const MIN_LNG = 28.636;
-const MAX_LNG = 28.6402;
-const MIN_LAT = 43.9502;
-const MAX_LAT = 43.9538;
-
-function projectLatLng(point: LatLng): { readonly x: number; readonly y: number } {
-  const x = ((point.lng - MIN_LNG) / (MAX_LNG - MIN_LNG)) * 560 + 500;
-  const y = (1 - (point.lat - MIN_LAT) / (MAX_LAT - MIN_LAT)) * 400 + 120;
-  return { x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10 };
-}
-
-const INITIAL_VENUE_CENTER_PT = projectLatLng(VENUE_CENTER);
+const INITIAL_VENUE_CENTER_PT = projectLatLngToWorld(VENUE_CENTER);
 
 const NODE_COORDS = new Map<string, { readonly x: number; readonly y: number }>(
-  VENUE_POIS.map((poi) => [poi.walkNodeId, projectLatLng(poi.position)]),
+  VENUE_POIS.map((poi) => [poi.walkNodeId, projectLatLngToWorld(poi.position)]),
 );
 
 function useOptionalAppState(): AppStateContextValue | null {
@@ -104,9 +118,9 @@ function useOptionalRouter() {
   }
 }
 
-function useOptionalSearchParams(): { readonly poi?: string } {
+function useOptionalSearchParams(): { readonly poi?: string; readonly emergency?: string } {
   try {
-    return useLocalSearchParams<{ poi?: string }>();
+    return useLocalSearchParams<{ poi?: string; emergency?: string }>();
   } catch {
     return {};
   }
@@ -133,7 +147,7 @@ interface MapScreenProps {
   /** Current enabled tiers; the route guard redirects when Tier 2 is off. */
   readonly enabledTiers?: readonly number[];
   readonly friends?: readonly FriendLocation[];
-  /** Authoritative unlocked 15 m cell count from the scoring store. */
+  /** Optional override for unlocked 15 m cell count (used in tests). */
   readonly unlockedCells?: number;
   readonly exploredDistanceM?: number;
 }
@@ -143,8 +157,8 @@ export default function MapScreen({
   themeMode,
   enabledTiers,
   friends = [],
-  unlockedCells = 285,
-  exploredDistanceM = 4200,
+  unlockedCells,
+  exploredDistanceM,
 }: MapScreenProps): React.JSX.Element | null {
   const insets = useSafeAreaInsets();
   const appState = useOptionalAppState();
@@ -154,12 +168,16 @@ export default function MapScreen({
   const resolvedLocale = locale ?? appState?.locale ?? DEFAULT_LOCALE;
   const resolvedTheme = themeMode ?? appState?.themeMode ?? DEFAULT_THEME_MODE;
   const resolvedTiers = enabledTiers ?? appState?.enabledTiers;
+  const isAdmin = isFogBypassedForRole(appState?.ticketClaims.app_role);
 
   const copy = getMapCopy(resolvedLocale);
   const colors = useMemo(() => getMapLayerColors(resolvedTheme), [resolvedTheme]);
   const styles = useMemo(() => createStyles(colors, insets.bottom), [colors, insets.bottom]);
 
-  const [stormMode, setStormMode] = useState(false);
+  const [fogState, setFogState] = useState<MapFogControllerState>(() => loadFogControllerState());
+  const stormMode = fogState.overrideMode === "storm_mode";
+  const medicalEmergency = fogState.overrideMode === "medical_emergency";
+
   const [selectedPoiId, setSelectedPoiId] = useState<string | null>(() => {
     if (searchParams.poi) {
       const matched = VENUE_POIS.find((p) => p.slug === searchParams.poi || p.id === searchParams.poi);
@@ -176,10 +194,18 @@ export default function MapScreen({
     y: Math.round(760 * 0.44 - INITIAL_VENUE_CENTER_PT.y),
   });
   const [shareToast, setShareToast] = useState<string | null>(null);
+  const [walkingRoute, setWalkingRoute] = useState(false);
+
   const panStartRef = useRef(panOffset);
   const panOffsetRef = useRef(panOffset);
   panOffsetRef.current = panOffset;
+  const userPositionRef = useRef(fogState.userPosition);
+  userPositionRef.current = fogState.userPosition;
   const nowRef = useRef<number>(Date.now());
+
+  useEffect(() => {
+    saveFogControllerState(fogState);
+  }, [fogState]);
 
   const zoomScale = useMemo(
     () => 1 + (edgeZoom.detent / (EDGE_ZOOM.detents - 1)) * 1.35,
@@ -234,29 +260,121 @@ export default function MapScreen({
 
   // Priority-1 safety check: fail loudly if the Z-order ever buries safety pins.
   const fogRender = resolveFogRender(FOG_TINT_ALPHA.normal, FOG_TINT_ALPHA.storm, stormMode);
+  const fogVisibility = resolveMapFogVisibility(fogState, isAdmin);
   useEffect(() => {
     assertSafetyAboveFog({ stormMode, fogTintAlpha: fogRender.tintAlpha });
   }, [stormMode, fogRender.tintAlpha]);
 
+  // Handle incoming deep links (e.g., from Food +1h medical safety review)
   useEffect(() => {
+    if (searchParams.emergency === "medical") {
+      const medicalPois = VENUE_POIS.filter((p) => p.slug === "medical");
+      const nearestMedical = findNearestPoiForPosition(
+        userPositionRef.current,
+        medicalPois.length > 0 ? medicalPois : VENUE_POIS,
+      );
+      setFogState((prev) => enterFogOverride(prev, "medical_emergency"));
+      setSelectedPoiId(nearestMedical.id);
+      centerOnPoint(projectLatLngToWorld(nearestMedical.position));
+      return;
+    }
     if (searchParams.poi) {
       const matched = VENUE_POIS.find((p) => p.slug === searchParams.poi || p.id === searchParams.poi);
       if (matched) {
         setSelectedPoiId(matched.id);
-        centerOnPoint(projectLatLng(matched.position));
+        centerOnPoint(projectLatLngToWorld(matched.position));
       }
     }
-  }, [centerOnPoint, searchParams.poi]);
+  }, [centerOnPoint, searchParams.emergency, searchParams.poi]);
+
+  // Optional real device Geolocation watch (only when coordinates fall inside Costinești venue)
+  useEffect(() => {
+    if (typeof navigator === "undefined" || !navigator.geolocation?.watchPosition) {
+      return undefined;
+    }
+    const watchId = navigator.geolocation.watchPosition(
+      (pos) => {
+        const candidate = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+        if (isInsideVenueBounds(candidate)) {
+          setFogState((prev) =>
+            moveUserToWorldPoint(prev, projectLatLngToWorld(candidate), isAdmin),
+          );
+        }
+      },
+      () => undefined,
+      { enableHighAccuracy: true, maximumAge: 5000 },
+    );
+    return () => {
+      navigator.geolocation.clearWatch(watchId);
+    };
+  }, [isAdmin]);
 
   const guardRedirect = getRouteGuardRedirect("/map", resolvedTiers);
   if (guardRedirect) return null;
 
-  const exploredPct = computeExploredPct(unlockedCells);
-  const zonesDone = zonesExplored(unlockedCells);
+  const effectiveUnlockedCells = unlockedCells ?? fogState.unlockedCellKeys.length;
+  const effectiveExploredDistanceM = exploredDistanceM ?? fogState.exploredDistanceM;
+  const exploredPct = computeExploredPct(effectiveUnlockedCells);
+  const zonesDone = zonesExplored(effectiveUnlockedCells);
+
   const selectedPoi = VENUE_POIS.find((p) => p.id === selectedPoiId) ?? null;
-  const traseu: Traseu | null = selectedPoiId ? solveTraseu("poi-main-stage", selectedPoiId) : null;
+  const nearestOriginPoi = useMemo(
+    () => findNearestPoiForPosition(fogState.userPosition, VENUE_POIS),
+    [fogState.userPosition],
+  );
+  const traseu: Traseu | null = selectedPoiId ? solveTraseu(nearestOriginPoi.id, selectedPoiId) : null;
   const friendPins = visibleFriendPins(friends, nowRef.current);
-  const shareUnlocked = canShareFogCard(unlockedCells);
+  const shareUnlocked = canShareFogCard(effectiveUnlockedCells);
+
+  const routeWorldPoints = useMemo(() => {
+    if (!traseu || traseu.polyline.length === 0) return [];
+    const pts = traseu.polyline.map((coord) => projectLatLngToWorld(coord));
+    const first = pts[0];
+    if (
+      first &&
+      Math.hypot(first.x - fogState.userWorldPt.x, first.y - fogState.userWorldPt.y) > 4
+    ) {
+      return [fogState.userWorldPt, ...pts];
+    }
+    return pts;
+  }, [fogState.userWorldPt, traseu]);
+
+  const traseuSvgPoints = useMemo(
+    () => routeWorldPoints.map((pt) => `${pt.x},${pt.y}`).join(" "),
+    [routeWorldPoints],
+  );
+
+  // Smooth step-by-step simulated walk along the active route
+  useEffect(() => {
+    if (!walkingRoute || routeWorldPoints.length < 2) {
+      if (walkingRoute) setWalkingRoute(false);
+      return undefined;
+    }
+    const timer = setInterval(() => {
+      setFogState((prev) => {
+        const target = routeWorldPoints.find(
+          (pt) => Math.hypot(pt.x - prev.userWorldPt.x, pt.y - prev.userWorldPt.y) > 8,
+        );
+        if (!target) {
+          setWalkingRoute(false);
+          return prev;
+        }
+        const dx = target.x - prev.userWorldPt.x;
+        const dy = target.y - prev.userWorldPt.y;
+        const dist = Math.hypot(dx, dy);
+        const step = FOG_VISUAL_CONSTANTS.walkStepWorldPx;
+        const nextPt =
+          dist <= step
+            ? target
+            : {
+                x: prev.userWorldPt.x + (dx / dist) * step,
+                y: prev.userWorldPt.y + (dy / dist) * step,
+              };
+        return moveUserToWorldPoint(prev, nextPt, isAdmin);
+      });
+    }, 320);
+    return () => clearInterval(timer);
+  }, [isAdmin, routeWorldPoints, walkingRoute]);
 
   const normalizedQuery = searchQuery.trim().toLowerCase();
   const isPoiHighlighted = useCallback(
@@ -281,13 +399,13 @@ export default function MapScreen({
 
   const handleRecenter = useCallback(() => {
     setEdgeZoom(createEdgeZoomState(0));
-    centerOnPoint(projectLatLng(VENUE_CENTER), 1);
-  }, [centerOnPoint]);
+    centerOnPoint(fogState.userWorldPt, 1);
+  }, [centerOnPoint, fogState.userWorldPt]);
 
   const handleSelectPoi = useCallback(
     (poi: VenuePoi) => {
       setSelectedPoiId(poi.id);
-      centerOnPoint(projectLatLng(poi.position));
+      centerOnPoint(projectLatLngToWorld(poi.position));
     },
     [centerOnPoint],
   );
@@ -300,7 +418,7 @@ export default function MapScreen({
         const firstMatch = VENUE_POIS.find((poi) => poiMatchesFilter(poi, next));
         if (firstMatch) {
           setSelectedPoiId(firstMatch.id);
-          centerOnPoint(projectLatLng(firstMatch.position));
+          centerOnPoint(projectLatLngToWorld(firstMatch.position));
         }
       }
     },
@@ -314,27 +432,58 @@ export default function MapScreen({
     );
     if (match) {
       setSelectedPoiId(match.id);
-      centerOnPoint(projectLatLng(match.position));
+      centerOnPoint(projectLatLngToWorld(match.position));
     }
   }, [centerOnPoint, normalizedQuery]);
 
   const handleShare = useCallback(() => {
-    if (!canShareFogCard(unlockedCells)) return;
-    const card = buildShareCard(unlockedCells, exploredDistanceM, resolvedLocale);
+    if (!canShareFogCard(effectiveUnlockedCells)) return;
+    const card = buildShareCard(effectiveUnlockedCells, effectiveExploredDistanceM, resolvedLocale);
     setShareToast(card.statsLine);
-  }, [unlockedCells, exploredDistanceM, resolvedLocale]);
+  }, [effectiveUnlockedCells, effectiveExploredDistanceM, resolvedLocale]);
+
+  const handleWalkStep = useCallback(
+    (direction: WalkDirection) => {
+      setWalkingRoute(false);
+      setFogState((prev) => {
+        const next = stepUserPosition(prev, direction, isAdmin);
+        centerOnPoint(next.userWorldPt);
+        return next;
+      });
+    },
+    [centerOnPoint, isAdmin],
+  );
+
+  const handleToggleStormMode = useCallback(() => {
+    setWalkingRoute(false);
+    if (stormMode) {
+      setFogState((prev) => exitFogOverride(prev));
+      return;
+    }
+    const exitPois = VENUE_POIS.filter((p) => p.slug === "exit" || p.category === "entrance");
+    const nearestExit = findNearestPoiForPosition(
+      fogState.userPosition,
+      exitPois.length > 0 ? exitPois : VENUE_POIS,
+    );
+    setFogState((prev) => enterFogOverride(prev, "storm_mode"));
+    setSelectedPoiId(nearestExit.id);
+    centerOnPoint(projectLatLngToWorld(nearestExit.position));
+  }, [centerOnPoint, fogState.userPosition, stormMode]);
+
+  const handleFinishMedicalEmergency = useCallback(() => {
+    setWalkingRoute(false);
+    setFogState((prev) => exitFogOverride(prev));
+    router?.replace("/map");
+  }, [router]);
+
+  const handleResetFog = useCallback(() => {
+    setWalkingRoute(false);
+    const fresh = createInitialFogControllerState(VENUE_CENTER);
+    setFogState(fresh);
+    centerOnPoint(fresh.userWorldPt);
+  }, [centerOnPoint]);
 
   const nonSafetyPois = useMemo(() => VENUE_POIS.filter((poi) => !poi.isSafetyPin), []);
-  const userBeaconPt = useMemo(() => projectLatLng(VENUE_CENTER), []);
-  const traseuSvgPoints = useMemo(() => {
-    if (!traseu || traseu.polyline.length < 2) return "";
-    return traseu.polyline
-      .map((coord) => {
-        const pt = projectLatLng(coord);
-        return `${pt.x},${pt.y}`;
-      })
-      .join(" ");
-  }, [traseu]);
 
   return (
     <View style={[styles.root, { paddingTop: insets.top }]}>
@@ -401,21 +550,76 @@ export default function MapScreen({
             </Svg>
           </View>
 
+          {/* Z-3: Feathered Fog-of-War layer (covered by default for attendees, 0 for Admin / Emergency / Storm). */}
           <View
             style={[
               styles.layer,
               {
                 zIndex: getLayerZIndex("fogMist"),
-                opacity: stormMode ? fogRender.tintAlpha : 0,
-                backgroundColor: stormMode ? colors.fogTint : undefined,
               },
             ]}
             pointerEvents="none"
-          />
+          >
+            {fogVisibility.fogVisible ? (
+              <Svg width={MAP_WORLD_WIDTH} height={MAP_WORLD_HEIGHT}>
+                <Defs>
+                  <RadialGradient id="fogRevealGrad" cx="50%" cy="50%" r="50%">
+                    <Stop offset="0%" stopColor="black" stopOpacity="1" />
+                    <Stop offset="62%" stopColor="black" stopOpacity="0.92" />
+                    <Stop offset="100%" stopColor="black" stopOpacity="0" />
+                  </RadialGradient>
+                  <Mask id="fogOfWarMask">
+                    <Rect x={0} y={0} width={MAP_WORLD_WIDTH} height={MAP_WORLD_HEIGHT} fill="white" />
+                    {fogState.revealedPoints.map((pt, index) => (
+                      <Circle
+                        key={`${index}-${pt.x}-${pt.y}`}
+                        cx={pt.x}
+                        cy={pt.y}
+                        r={FOG_VISUAL_CONSTANTS.revealRadiusPx}
+                        fill="url(#fogRevealGrad)"
+                      />
+                    ))}
+                    <Circle
+                      cx={fogState.userWorldPt.x}
+                      cy={fogState.userWorldPt.y}
+                      r={FOG_VISUAL_CONSTANTS.userHaloRadiusPx}
+                      fill="url(#fogRevealGrad)"
+                    />
+                  </Mask>
+                </Defs>
+                <Rect
+                  x={0}
+                  y={0}
+                  width={MAP_WORLD_WIDTH}
+                  height={MAP_WORLD_HEIGHT}
+                  fill={colors.fogTint}
+                  fillOpacity={fogVisibility.opacity}
+                  mask="url(#fogOfWarMask)"
+                />
+              </Svg>
+            ) : null}
+          </View>
 
+          {/* Z-4: Waypoints (venue POIs, friend pins) + active route highlight stay clearly visible above fog. */}
           <View style={[styles.layer, { zIndex: getLayerZIndex("friendPins") }]} pointerEvents="box-none">
+            {fogVisibility.fogVisible && traseuSvgPoints ? (
+              <View style={StyleSheet.absoluteFill} pointerEvents="none">
+                <Svg width={MAP_WORLD_WIDTH} height={MAP_WORLD_HEIGHT}>
+                  <Polyline
+                    points={traseuSvgPoints}
+                    fill="none"
+                    stroke={withAlpha(colors.routeLine, 0.88)}
+                    strokeWidth={3.5}
+                    strokeDasharray="6 6"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </Svg>
+              </View>
+            ) : null}
+
             {nonSafetyPois.map((poi) => {
-              const pt = projectLatLng(poi.position);
+              const pt = projectLatLngToWorld(poi.position);
               const isSelected = poi.id === selectedPoiId;
               const matches = isPoiHighlighted(poi);
               return (
@@ -442,7 +646,7 @@ export default function MapScreen({
               );
             })}
             {friendPins.map((pin) => {
-              const pt = projectLatLng({ lat: pin.lat, lng: pin.lng });
+              const pt = projectLatLngToWorld({ lat: pin.lat, lng: pin.lng });
               return (
                 <View key={pin.userId} style={[styles.friendPin, { left: pt.x - 14, top: pt.y - 14 }]}>
                   <Text style={styles.friendInitials}>{pin.initials}</Text>
@@ -457,7 +661,7 @@ export default function MapScreen({
             pointerEvents="box-none"
           >
             {SAFETY_POIS.map((poi) => {
-              const pt = projectLatLng(poi.position);
+              const pt = projectLatLngToWorld(poi.position);
               return (
                 <SafetyPin
                   key={poi.id}
@@ -477,7 +681,7 @@ export default function MapScreen({
             <View
               style={[
                 styles.userBeacon,
-                { left: userBeaconPt.x - 9, top: userBeaconPt.y - 9 },
+                { left: fogState.userWorldPt.x - 9, top: fogState.userWorldPt.y - 9 },
               ]}
             />
           </View>
@@ -490,7 +694,14 @@ export default function MapScreen({
         pointerEvents="box-none"
       >
         <View style={styles.topRow}>
-          <Text style={styles.title}>{copy.title}</Text>
+          <View style={styles.titleCluster}>
+            <Text style={styles.title}>{copy.title}</Text>
+            {isAdmin ? (
+              <View style={styles.adminBadge} testID="map-admin-no-fog-badge">
+                <Text style={styles.adminBadgeText}>{copy.adminNoFogBadge}</Text>
+              </View>
+            ) : null}
+          </View>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={copy.friendsButton}
@@ -531,11 +742,76 @@ export default function MapScreen({
           })}
         </View>
 
-        {stormMode ? (
-          <View style={styles.stormBanner} accessibilityRole="alert">
-            <Text style={styles.stormBannerText}>{copy.stormBanner}</Text>
+        {medicalEmergency ? (
+          <View
+            style={styles.emergencyBanner}
+            accessibilityRole="alert"
+            testID="map-medical-emergency-banner"
+          >
+            <Text style={styles.emergencyBannerText}>{copy.medicalEmergencyBanner}</Text>
+            <Pressable
+              accessibilityRole="button"
+              onPress={handleFinishMedicalEmergency}
+              style={styles.emergencyFinishBtn}
+              testID="map-finish-emergency-btn"
+            >
+              <Text style={styles.emergencyFinishText}>{copy.finishEmergencyButton}</Text>
+            </Pressable>
+          </View>
+        ) : stormMode ? (
+          <View style={styles.stormBanner} accessibilityRole="alert" testID="map-storm-banner">
+            <Text style={styles.stormBannerText}>{copy.stormFogClearedBanner}</Text>
           </View>
         ) : null}
+
+        {/* Left Walk D-Pad for live Fog-of-War exploration in Web Demo */}
+        <View style={styles.leftWalkRail} testID="map-walk-dpad">
+          <Text style={styles.walkLabel}>{copy.walkControlsLabel}</Text>
+          <Pressable
+            style={styles.walkBtn}
+            accessibilityRole="button"
+            accessibilityLabel="Walk north"
+            onPress={() => handleWalkStep("up")}
+          >
+            <Text style={styles.walkBtnLabel}>↑</Text>
+          </Pressable>
+          <View style={styles.walkMiddleRow}>
+            <Pressable
+              style={styles.walkBtn}
+              accessibilityRole="button"
+              accessibilityLabel="Walk west"
+              onPress={() => handleWalkStep("left")}
+            >
+              <Text style={styles.walkBtnLabel}>←</Text>
+            </Pressable>
+            <Pressable
+              style={styles.walkBtn}
+              accessibilityRole="button"
+              accessibilityLabel="Walk east"
+              onPress={() => handleWalkStep("right")}
+            >
+              <Text style={styles.walkBtnLabel}>→</Text>
+            </Pressable>
+          </View>
+          <Pressable
+            style={styles.walkBtn}
+            accessibilityRole="button"
+            accessibilityLabel="Walk south"
+            onPress={() => handleWalkStep("down")}
+          >
+            <Text style={styles.walkBtnLabel}>↓</Text>
+          </Pressable>
+          {!isAdmin && fogState.overrideMode === "none" ? (
+            <Pressable
+              style={styles.resetFogBtn}
+              accessibilityRole="button"
+              onPress={handleResetFog}
+              testID="map-reset-fog-btn"
+            >
+              <Text style={styles.resetFogText}>{copy.resetFogButton}</Text>
+            </Pressable>
+          ) : null}
+        </View>
 
         <View style={styles.rightRail}>
           <Pressable
@@ -584,6 +860,19 @@ export default function MapScreen({
           <View style={styles.bottomActionsRow}>
             <Pressable
               style={[
+                styles.walkRouteBtn,
+                walkingRoute ? styles.walkRouteBtnActive : null,
+              ]}
+              onPress={() => setWalkingRoute((prev) => !prev)}
+              disabled={routeWorldPoints.length < 2}
+              testID="map-walk-route-btn"
+            >
+              <Text style={[styles.walkRouteText, walkingRoute ? styles.walkRouteTextActive : null]} numberOfLines={1}>
+                {walkingRoute ? copy.stopWalkButton : copy.walkAlongRouteButton}
+              </Text>
+            </Pressable>
+            <Pressable
+              style={[
                 styles.shareButton,
                 styles.bottomActionHalf,
                 shareUnlocked ? null : styles.shareButtonLocked,
@@ -597,7 +886,8 @@ export default function MapScreen({
             </Pressable>
             <Pressable
               style={[styles.stormToggle, styles.bottomActionHalf]}
-              onPress={() => setStormMode((value) => !value)}
+              onPress={handleToggleStormMode}
+              testID="map-storm-toggle-btn"
             >
               <Text style={styles.stormToggleText} numberOfLines={1}>
                 {stormMode ? copy.stormToggleOn : copy.stormToggleOff}
@@ -756,6 +1046,12 @@ function createStyles(colors: MapLayerColors, bottomInset: number) {
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "space-between",
+      gap: 8,
+    },
+    titleCluster: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
     },
     title: {
       fontSize: 24,
@@ -765,6 +1061,17 @@ function createStyles(colors: MapLayerColors, bottomInset: number) {
       paddingHorizontal: 10,
       paddingVertical: 2,
       borderRadius: 10,
+    },
+    adminBadge: {
+      paddingHorizontal: 9,
+      paddingVertical: 4,
+      borderRadius: 999,
+      backgroundColor: colors.pinWc,
+    },
+    adminBadgeText: {
+      fontSize: 11,
+      fontWeight: "800",
+      color: colors.safetyHalo,
     },
     friendsButtonPill: {
       paddingHorizontal: 12,
@@ -814,21 +1121,96 @@ function createStyles(colors: MapLayerColors, bottomInset: number) {
       color: colors.safetyHalo,
     },
     stormBanner: {
-      height: 44,
+      minHeight: 44,
       borderRadius: 12,
       paddingHorizontal: 12,
+      paddingVertical: 8,
       justifyContent: "center",
       backgroundColor: colors.stormBanner,
     },
     stormBannerText: {
-      fontSize: 13,
+      fontSize: 12,
       fontWeight: "800",
       color: colors.controlInk,
+    },
+    emergencyBanner: {
+      borderRadius: 12,
+      paddingHorizontal: 12,
+      paddingVertical: 9,
+      gap: 8,
+      backgroundColor: colors.pinMedical,
+    },
+    emergencyBannerText: {
+      fontSize: 12,
+      fontWeight: "800",
+      color: colors.safetyHalo,
+    },
+    emergencyFinishBtn: {
+      alignSelf: "flex-start",
+      paddingHorizontal: 12,
+      paddingVertical: 6,
+      borderRadius: 999,
+      backgroundColor: colors.controlSurface,
+    },
+    emergencyFinishText: {
+      fontSize: 12,
+      fontWeight: "800",
+      color: colors.pinMedical,
+    },
+    leftWalkRail: {
+      position: "absolute",
+      left: 14,
+      top: 196,
+      alignItems: "center",
+      gap: 4,
+      padding: 6,
+      borderRadius: 14,
+      backgroundColor: withAlpha(colors.controlSurface, 0.92),
+      borderWidth: 1,
+      borderColor: colors.controlHairline,
+    },
+    walkLabel: {
+      fontSize: 10,
+      fontWeight: "700",
+      color: colors.controlMutedInk,
+    },
+    walkMiddleRow: {
+      flexDirection: "row",
+      gap: 4,
+    },
+    walkBtn: {
+      width: 28,
+      height: 28,
+      borderRadius: 8,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: colors.ground,
+      borderWidth: 1,
+      borderColor: colors.controlHairline,
+    },
+    walkBtnLabel: {
+      fontSize: 14,
+      fontWeight: "800",
+      color: colors.controlInk,
+    },
+    resetFogBtn: {
+      marginTop: 4,
+      paddingHorizontal: 6,
+      paddingVertical: 3,
+      borderRadius: 8,
+      backgroundColor: colors.ground,
+      borderWidth: 1,
+      borderColor: colors.controlHairline,
+    },
+    resetFogText: {
+      fontSize: 9,
+      fontWeight: "700",
+      color: colors.controlMutedInk,
     },
     rightRail: {
       position: "absolute",
       right: 14,
-      top: 158,
+      top: 196,
       width: 42,
       alignItems: "center",
       gap: 6,
@@ -917,10 +1299,32 @@ function createStyles(colors: MapLayerColors, bottomInset: number) {
     },
     bottomActionsRow: {
       flexDirection: "row",
-      gap: 8,
+      gap: 6,
     },
     bottomActionHalf: {
       flex: 1,
+    },
+    walkRouteBtn: {
+      height: 38,
+      borderRadius: 12,
+      paddingHorizontal: 10,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: colors.ground,
+      borderWidth: 1,
+      borderColor: colors.controlHairline,
+    },
+    walkRouteBtnActive: {
+      backgroundColor: colors.routeLine,
+      borderColor: colors.routeLine,
+    },
+    walkRouteText: {
+      fontSize: 11,
+      fontWeight: "700",
+      color: colors.controlInk,
+    },
+    walkRouteTextActive: {
+      color: colors.safetyHalo,
     },
     shareButton: {
       height: 38,
@@ -934,7 +1338,7 @@ function createStyles(colors: MapLayerColors, bottomInset: number) {
       backgroundColor: withAlpha(colors.controlMutedInk, 0.4),
     },
     shareButtonText: {
-      fontSize: 12,
+      fontSize: 11,
       fontWeight: "700",
       color: colors.safetyHalo,
     },
@@ -949,7 +1353,7 @@ function createStyles(colors: MapLayerColors, bottomInset: number) {
       borderColor: colors.controlHairline,
     },
     stormToggleText: {
-      fontSize: 12,
+      fontSize: 11,
       fontWeight: "600",
       color: colors.controlInk,
     },

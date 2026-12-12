@@ -69,4 +69,28 @@ export function G({ children, style, ...rest }: SvgCommonProps): React.ReactElem
   );
 }
 
+export function Defs({ children }: SvgCommonProps): React.ReactElement {
+  return <defs>{children}</defs>;
+}
+
+export function Mask({ children, style, ...rest }: SvgCommonProps): React.ReactElement {
+  return (
+    <mask style={normalizeStyle(style)} {...(rest as React.SVGProps<SVGMaskElement>)}>
+      {children}
+    </mask>
+  );
+}
+
+export function RadialGradient({ children, ...rest }: SvgCommonProps): React.ReactElement {
+  return (
+    <radialGradient {...(rest as React.SVGProps<SVGRadialGradientElement>)}>
+      {children}
+    </radialGradient>
+  );
+}
+
+export function Stop(props: SvgCommonProps): React.ReactElement {
+  return <stop {...(props as React.SVGProps<SVGStopElement>)} />;
+}
+
 export default Svg;
