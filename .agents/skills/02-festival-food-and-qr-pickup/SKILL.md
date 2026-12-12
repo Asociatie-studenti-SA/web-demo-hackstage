@@ -63,7 +63,7 @@ PAGE 1: MÂNCARE DISCOVERY (#FFFFFF)       5B: CHECKOUT SHEET (Plum Editorial / 
 | |=== ANIMATED HOUR COLOR BAR ===| |     SURGE LOAD SHEDDING (Shows ONLY if >=35m):
 | |  #408     [Ridicare Ghișeul A]| |     +--------------+ +---------------+
 | |  [### 45x45 Base45 Ed25519 #] | |     | [<8m] [60m]  | | [<8m] [95m]   | -> Manual peek
-| |  (o) Refresh 12s · Offline OK | |     | Nibiru Tacos | | Sea Gyros   > |    carousel
+| |  (o) Refresh 12s · Offline OK | |     | Taco Bell    | | Takis       > |    carousel
 | |  ANDREI · Big Mac, Cheeseburg.| |     +--------------+ +---------------+
 | +===============================+ |
 +-----------------------------------+

@@ -34,7 +34,7 @@ export interface FoodVendorRow {
   id: string;
   slug: string;
   name: string;
-  cuisine: "chinezesc" | "traditional" | "vegan" | "general";
+  cuisine: "pui" | "mexican" | "traditional" | "snacks" | "general";
   /** Editorial accent token key (never a raw hex). */
   accent_token: string;
   rating: number;

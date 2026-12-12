@@ -55,8 +55,10 @@ export const SANDBOX_QR_SEED: Uint8Array = sha256(utf8("stagebuddy:tier5:food:qr
 /** Signals-firing threshold that arms a stall for a 1-tap Ops halt. */
 export const OUTBREAK_SIGNAL_THRESHOLD = 3;
 
-const VENDOR_A = "vendor-dragon-wok";
-const VENDOR_B = "vendor-mici-de-costinesti";
+// Real NIBIRU 2026 food brands (see apps/mobile/src/features/food/sandboxApi.ts).
+const VENDOR_A = "vendor-kfc";
+const VENDOR_B = "vendor-laprovincia";
+const VENDOR_C = "vendor-takis";
 
 export interface MenuVendor {
   id: string;
@@ -634,9 +636,9 @@ export class FoodSandboxStore implements FoodBackend {
   private seed(): void {
     const vendorA: FoodVendorRow = {
       id: VENDOR_A,
-      slug: "dragon-wok",
-      name: "Dragon Wok",
-      cuisine: "chinezesc",
+      slug: "kfc",
+      name: "KFC",
+      cuisine: "pui",
       accent_token: "brand.plum",
       rating: 4.6,
       prep_min: 20,
@@ -647,8 +649,8 @@ export class FoodSandboxStore implements FoodBackend {
     };
     const vendorB: FoodVendorRow = {
       id: VENDOR_B,
-      slug: "mici-de-costinesti",
-      name: "Mici de Costinești",
+      slug: "laprovincia",
+      name: "LaProvincia",
       cuisine: "traditional",
       accent_token: "brand.navy",
       rating: 4.8,
@@ -659,14 +661,28 @@ export class FoodSandboxStore implements FoodBackend {
       wait_minutes: 40,
       has_offers: false,
     };
+    const vendorC: FoodVendorRow = {
+      id: VENDOR_C,
+      slug: "takis",
+      name: "Takis",
+      cuisine: "snacks",
+      accent_token: "brand.navy",
+      rating: 4.5,
+      prep_min: 1,
+      prep_max: 3,
+      zone_label: "Zona B",
+      wait_minutes: 3,
+      has_offers: false,
+    };
     this.vendors.set(vendorA.id, vendorA);
     this.vendors.set(vendorB.id, vendorB);
+    this.vendors.set(vendorC.id, vendorC);
 
     const items: FoodMenuItemRow[] = [
       {
-        id: "item-wok-noodles",
+        id: "item-kfc-bucket",
         vendor_id: VENDOR_A,
-        name_i18n: { ro: "Tăiței wok cu legume", en: "Vegetable wok noodles" },
+        name_i18n: { ro: "Bucket 15 Hot Wings", en: "Bucket of 15 Hot Wings" },
         price_bani: 2550,
         list_price_bani: 3000,
         discount_pct: 15,
@@ -676,7 +692,7 @@ export class FoodSandboxStore implements FoodBackend {
         is_available: true,
       },
       {
-        id: "item-wok-water",
+        id: "item-kfc-water",
         vendor_id: VENDOR_A,
         name_i18n: { ro: "Apă plată 500 ml", en: "Still water 500 ml" },
         price_bani: 600,
@@ -688,9 +704,9 @@ export class FoodSandboxStore implements FoodBackend {
         is_available: true,
       },
       {
-        id: "item-wok-energy",
-        vendor_id: VENDOR_A,
-        name_i18n: { ro: "Băutură energizantă", en: "Energy drink" },
+        id: "item-takis-energy",
+        vendor_id: VENDOR_C,
+        name_i18n: { ro: "Băutură energizantă 250 ml", en: "Energy drink 250 ml" },
         price_bani: 1200,
         list_price_bani: null,
         discount_pct: 0,
@@ -700,9 +716,9 @@ export class FoodSandboxStore implements FoodBackend {
         is_available: true,
       },
       {
-        id: "item-mici-plate",
+        id: "item-laprovincia-mici",
         vendor_id: VENDOR_B,
-        name_i18n: { ro: "Platou 5 mici", en: "Plate of 5 mici" },
+        name_i18n: { ro: "Platou 5 mici LaProvincia", en: "LaProvincia plate of 5 mici" },
         price_bani: 3500,
         list_price_bani: null,
         discount_pct: 0,
@@ -712,9 +728,9 @@ export class FoodSandboxStore implements FoodBackend {
         is_available: true,
       },
       {
-        id: "item-mici-beer",
+        id: "item-laprovincia-beer",
         vendor_id: VENDOR_B,
-        name_i18n: { ro: "Bere artizanală", en: "Craft beer" },
+        name_i18n: { ro: "Bere Ursus Premium 500 ml", en: "Ursus Premium beer 500 ml" },
         price_bani: 1800,
         list_price_bani: null,
         discount_pct: 0,

@@ -4,9 +4,10 @@ const HASH_PREFIX = String.fromCharCode(35);
 
 export const FOOD_CUISINE_FILTERS: readonly FoodCuisineFilter[] = Object.freeze([
   "oferte",
-  "chinezesc",
+  "pui",
+  "mexican",
   "traditional",
-  "vegan",
+  "snacks",
 ]);
 
 export const SAFETY_ISSUE_ORDER: readonly SafetyIssueTag[] = Object.freeze([
@@ -106,9 +107,10 @@ export const FOOD_COPY: Readonly<Record<Locale, FoodCopyBundle>> = {
     searchPlaceholder: "Caută restaurant sau preparat",
     cuisines: {
       oferte: "% Oferte",
-      chinezesc: "Chinezesc",
+      pui: "Pui",
+      mexican: "Mexican",
       traditional: "Tradițional",
-      vegan: "Vegan",
+      snacks: "Snacks",
     },
     offersHeading: "Oferte în festival",
     seeAll: "Vezi toate >",
@@ -206,9 +208,10 @@ export const FOOD_COPY: Readonly<Record<Locale, FoodCopyBundle>> = {
     searchPlaceholder: "Search vendor or dish",
     cuisines: {
       oferte: "% Deals",
-      chinezesc: "Chinese",
+      pui: "Chicken",
+      mexican: "Mexican",
       traditional: "Traditional",
-      vegan: "Vegan",
+      snacks: "Snacks",
     },
     offersHeading: "Festival deals",
     seeAll: "See all >",

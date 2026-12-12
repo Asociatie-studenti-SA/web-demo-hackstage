@@ -207,10 +207,13 @@ describe('Tier 5 Mâncare migrations', () => {
 
 describe('food_vendors & food_menu_items: Dual 11%/21% VAT & 18+ lock flags', () => {
   test('food_vendors models cuisine, wait_minutes for >=35m load shedding, and halt flag', () => {
-    const cuisineDef = columnDef('food_vendors', 'cuisine');
-    for (const c of ['chinezesc', 'traditional', 'vegan', 'general']) {
-      assert.match(cuisineDef, new RegExp(`'${c}'`));
+    assert.ok(columnDef('food_vendors', 'cuisine'));
+    const cuisineChecks = findStatements(/add constraint food_vendors_cuisine_check/i);
+    assert.equal(cuisineChecks.length, 1, 'real-vendor migration replaces the cuisine CHECK');
+    for (const c of ['pui', 'mexican', 'traditional', 'snacks', 'general']) {
+      assert.match(cuisineChecks[0], new RegExp(`'${c}'`));
     }
+    assert.doesNotMatch(cuisineChecks[0], /'chinezesc'|'vegan'/);
     assert.ok(columnDef('food_vendors', 'wait_minutes'));
     assert.ok(columnDef('food_vendors', 'has_offers'));
     assert.match(columnDef('food_vendors', 'is_halted'), /^boolean not null default false/i);

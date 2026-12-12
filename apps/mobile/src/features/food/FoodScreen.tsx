@@ -9,6 +9,7 @@ import {
   View,
 } from "react-native";
 import { FlashList } from "@shopify/flash-list";
+import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
@@ -44,7 +45,7 @@ import {
   triggerFoodSuccessHaptic,
   triggerFoodWarningHaptic,
 } from "./expoAdapters.ts";
-import { LockIcon, PlusIcon, SearchIcon, UtensilsBadgeIcon } from "./FoodIcons.tsx";
+import { LockIcon, PlusIcon, SearchIcon } from "./FoodIcons.tsx";
 import {
   FOOD_CUISINE_FILTERS,
   formatOrderCode,
@@ -600,8 +601,15 @@ export function FoodScreen(): React.ReactElement {
           height: 40,
           borderRadius: 12,
           backgroundColor: palette.tokens.bg.sunken,
+          borderWidth: palette.borderWidth,
+          borderColor: palette.tokens.border.hairline,
           alignItems: "center",
           justifyContent: "center",
+          overflow: "hidden",
+        },
+        vendorLogo: {
+          width: 32,
+          height: 32,
         },
         vendorTitleCol: {
           flex: 1,
@@ -867,8 +875,14 @@ export function FoodScreen(): React.ReactElement {
       return (
         <View style={styles.vendorCard} testID={`vendor-card-${vendor.slug}`}>
           <View style={styles.vendorHeader}>
-            <View style={styles.vendorLogoBox}>
-              <UtensilsBadgeIcon color={palette.tokens.brand.plum} size={20} />
+            <View style={[styles.vendorLogoBox, { backgroundColor: palette.logoPlates[vendor.logo_plate] }]}>
+              <Image
+                source={{ uri: vendor.logo_url }}
+                recyclingKey={vendor.id}
+                contentFit="contain"
+                accessibilityLabel={`${vendor.name} logo`}
+                style={styles.vendorLogo}
+              />
             </View>
             <View style={styles.vendorTitleCol}>
               <Text style={styles.vendorName} numberOfLines={1}>

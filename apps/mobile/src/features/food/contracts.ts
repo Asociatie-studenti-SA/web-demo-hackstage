@@ -12,10 +12,13 @@ export interface I18nText {
   readonly en: string;
 }
 
-/** Cuisine filter pills on Page 1 (`% Oferte | Chinezesc | Tradițional | Vegan`). */
-export type FoodCuisineFilter = "oferte" | "chinezesc" | "traditional" | "vegan";
+/** Cuisine filter pills on Page 1 (`% Oferte | Pui | Mexican | Tradițional | Snacks`). */
+export type FoodCuisineFilter = "oferte" | "pui" | "mexican" | "traditional" | "snacks";
 
-export type VendorCuisine = "chinezesc" | "traditional" | "vegan" | "general";
+/** Plate behind a vendor logo; maps to a theme color in tokensAdapter. */
+export type VendorLogoPlate = "white" | "dark";
+
+export type VendorCuisine = "pui" | "mexican" | "traditional" | "snacks" | "general";
 
 /** Dual VAT rail (Legea 141/2025): 11% food/water vs 21% alcohol/energy/sodas. */
 export type VatRate = 11 | 21;
@@ -45,6 +48,10 @@ export interface FoodVendor {
   readonly name: string;
   readonly cuisine: VendorCuisine;
   readonly accent_token: string;
+  /** Brand logo path (served from web-demo/public/brands/). */
+  readonly logo_url: string;
+  /** Plate behind the logo, so white logos stay readable. */
+  readonly logo_plate: VendorLogoPlate;
   readonly rating: number;
   readonly prep_min: number;
   readonly prep_max: number;

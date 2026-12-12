@@ -6,6 +6,7 @@ import {
   type ThemeMode,
   type ThemeTokens,
 } from "../../../../../packages/shared/src/index.ts";
+import type { VendorLogoPlate } from "./contracts.ts";
 
 export { DEFAULT_THEME_MODE, THEMES, getThemeTokens };
 export type { ThemeMode, ThemeTokens };
@@ -69,6 +70,8 @@ export interface FoodSemanticPalette {
   readonly surgeInk: string;
   readonly fastBadgeBg: string;
   readonly fastBadgeInk: string;
+  /** Plate behind each vendor logo: white for colored logos, plum for white logos. */
+  readonly logoPlates: Readonly<Record<VendorLogoPlate, string>>;
   readonly wellnessBg: string;
   readonly wellnessInk: string;
   readonly wellnessBorder: string;
@@ -166,6 +169,7 @@ export function getFoodSemanticPalette(
     surgeInk: isLight ? tokens.accent.coral : pureWhite,
     fastBadgeBg: colorWithAlpha(tokens.status.positive, isLight ? 0.14 : 0.22),
     fastBadgeInk: isLight ? darkInk : tokens.status.positive,
+    logoPlates: { white: pureWhite, dark: THEMES.light_plum.brand.plum },
     wellnessBg: colorWithAlpha(tokens.status.positive, isLight ? 0.1 : 0.16),
     wellnessInk: isLight ? darkInk : pureWhite,
     wellnessBorder: colorWithAlpha(tokens.status.positive, 0.45),

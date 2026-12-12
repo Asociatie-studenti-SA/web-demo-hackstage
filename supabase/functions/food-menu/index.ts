@@ -3,7 +3,7 @@
  * Returns Tier 5 "Mâncare" vendors and their 11%/21% VAT-tagged SKUs with the
  * 3-layer 18+ lock applied at the menu-render layer: alcohol AND energy-drink
  * tiles are flagged age_locked for minors & unverified Guests (docs: 10.1).
- * Optional ?vendor=<slug> and ?cuisine=oferte|chinezesc|traditional|vegan.
+ * Optional ?vendor=<slug> and ?cuisine=oferte|pui|mexican|traditional|snacks.
  * Works 100% offline via the deterministic sandbox store.
  */
 
