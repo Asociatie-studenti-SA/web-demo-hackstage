@@ -98,7 +98,7 @@ export function getMapLayerColors(mode: ThemeMode = DEFAULT_THEME_MODE): MapLaye
     zoneHighlight: withAlpha(tokens.brand.orchidStart, 0.16),
     restrictedHatch: withAlpha(tokens.brand.plum, 0.45),
     routeLine: tokens.brand.orchidStart,
-    fogTint: mode === "light_plum" ? THEME_TOKENS.night_oled.brand.plum : tokens.bg.canvas,
+    fogTint: THEME_TOKENS.night_oled.bg.canvas,
     friendAm: tokens.brand.orchidStart,
     friendIo: tokens.accent.coral,
     pinMedical: tokens.accent.coral,

@@ -19,7 +19,7 @@ export const MAP_BOUNDS = Object.freeze({
 });
 
 export const FOG_VISUAL_CONSTANTS = Object.freeze({
-  unexploredOpacity: 0.88,
+  unexploredOpacity: 0.95,
   revealRadiusPx: 74,
   userHaloRadiusPx: 82,
   trailMinSpacingPx: 16,

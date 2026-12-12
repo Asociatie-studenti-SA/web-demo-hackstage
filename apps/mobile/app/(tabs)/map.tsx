@@ -103,6 +103,7 @@ import type { Locale, ThemeMode } from "../../../../packages/shared/src/index.ts
 const DEMO_SIMULATOR_ENABLED = false;
 
 const NIBIRU_MAP_URI = "./harta-nibiru-2026.webp";
+
 const INITIAL_VENUE_CENTER_PT = projectLatLngToWorld(VENUE_CENTER);
 
 const NODE_COORDS = new Map<string, { readonly x: number; readonly y: number }>(
@@ -201,7 +202,7 @@ export default function MapScreen({
     y: Math.round(760 * 0.44 - INITIAL_VENUE_CENTER_PT.y),
   });
   const [shareToast, setShareToast] = useState<string | null>(null);
-  const [walkingRoute, setWalkingRoute] = useState(false);
+  const [bottomCardHeight, setBottomCardHeight] = useState(150);
 
   const panStartRef = useRef(panOffset);
   const panOffsetRef = useRef(panOffset);
@@ -350,38 +351,6 @@ export default function MapScreen({
     [routeWorldPoints],
   );
 
-  // Smooth step-by-step simulated walk along the active route
-  useEffect(() => {
-    if (!walkingRoute || routeWorldPoints.length < 2) {
-      if (walkingRoute) setWalkingRoute(false);
-      return undefined;
-    }
-    const timer = setInterval(() => {
-      setFogState((prev) => {
-        const target = routeWorldPoints.find(
-          (pt) => Math.hypot(pt.x - prev.userWorldPt.x, pt.y - prev.userWorldPt.y) > 8,
-        );
-        if (!target) {
-          setWalkingRoute(false);
-          return prev;
-        }
-        const dx = target.x - prev.userWorldPt.x;
-        const dy = target.y - prev.userWorldPt.y;
-        const dist = Math.hypot(dx, dy);
-        const step = FOG_VISUAL_CONSTANTS.walkStepWorldPx;
-        const nextPt =
-          dist <= step
-            ? target
-            : {
-                x: prev.userWorldPt.x + (dx / dist) * step,
-                y: prev.userWorldPt.y + (dy / dist) * step,
-              };
-        return moveUserToWorldPoint(prev, nextPt, isAdmin);
-      });
-    }, 320);
-    return () => clearInterval(timer);
-  }, [isAdmin, routeWorldPoints, walkingRoute]);
-
   const normalizedQuery = searchQuery.trim().toLowerCase();
   const isPoiHighlighted = useCallback(
     (poi: VenuePoi): boolean => {
@@ -450,7 +419,6 @@ export default function MapScreen({
 
   const handleWalkStep = useCallback(
     (direction: WalkDirection) => {
-      setWalkingRoute(false);
       setFogState((prev) => {
         const next = stepUserPosition(prev, direction, isAdmin);
         centerOnPoint(next.userWorldPt);
@@ -461,7 +429,6 @@ export default function MapScreen({
   );
 
   const handleToggleStormMode = useCallback(() => {
-    setWalkingRoute(false);
     if (stormMode) {
       setFogState((prev) => exitFogOverride(prev));
       return;
@@ -485,13 +452,11 @@ export default function MapScreen({
   }, [centerOnPoint, fogState.userPosition, nearestOriginPoi.id, stormMode]);
 
   const handleFinishMedicalEmergency = useCallback(() => {
-    setWalkingRoute(false);
     setFogState((prev) => exitFogOverride(prev));
     router?.replace("/map");
   }, [router]);
 
   const handleResetFog = useCallback(() => {
-    setWalkingRoute(false);
     const fresh = createInitialFogControllerState(VENUE_CENTER);
     setFogState(fresh);
     centerOnPoint(fresh.userWorldPt);
@@ -815,56 +780,50 @@ export default function MapScreen({
           </View>
         ) : null}
 
-        {/* Left Walk D-Pad for live Fog-of-War exploration in Web Demo */}
+        {/* Bottom-left manual walk arrows for live Fog-of-War exploration. */}
         <View
-          style={[styles.leftWalkRail, hasAlertBanner ? styles.railBelowBanner : null]}
+          style={[styles.walkDpad, { bottom: Math.max(insets.bottom, 12) + 78 + bottomCardHeight + 8 }]}
           testID="map-walk-dpad"
         >
-          <Text style={styles.walkLabel}>{copy.walkControlsLabel}</Text>
           <Pressable
             style={styles.walkBtn}
             accessibilityRole="button"
             accessibilityLabel="Walk north"
+            hitSlop={6}
             onPress={() => handleWalkStep("up")}
           >
-            <Text style={styles.walkBtnLabel}>↑</Text>
+            <Text style={styles.walkBtnLabel}>▲</Text>
           </Pressable>
           <View style={styles.walkMiddleRow}>
             <Pressable
               style={styles.walkBtn}
               accessibilityRole="button"
               accessibilityLabel="Walk west"
+              hitSlop={6}
               onPress={() => handleWalkStep("left")}
             >
-              <Text style={styles.walkBtnLabel}>←</Text>
+              <Text style={styles.walkBtnLabel}>◀</Text>
             </Pressable>
+            <View style={styles.walkBtn} />
             <Pressable
               style={styles.walkBtn}
               accessibilityRole="button"
               accessibilityLabel="Walk east"
+              hitSlop={6}
               onPress={() => handleWalkStep("right")}
             >
-              <Text style={styles.walkBtnLabel}>→</Text>
+              <Text style={styles.walkBtnLabel}>▶</Text>
             </Pressable>
           </View>
           <Pressable
             style={styles.walkBtn}
             accessibilityRole="button"
             accessibilityLabel="Walk south"
+            hitSlop={6}
             onPress={() => handleWalkStep("down")}
           >
-            <Text style={styles.walkBtnLabel}>↓</Text>
+            <Text style={styles.walkBtnLabel}>▼</Text>
           </Pressable>
-          {!isAdmin && fogState.overrideMode === "none" ? (
-            <Pressable
-              style={styles.resetFogBtn}
-              accessibilityRole="button"
-              onPress={handleResetFog}
-              testID="map-reset-fog-btn"
-            >
-              <Text style={styles.resetFogText}>{copy.resetFogButton}</Text>
-            </Pressable>
-          ) : null}
         </View>
 
         <View style={[styles.rightRail, hasAlertBanner ? styles.railBelowBanner : null]}>
@@ -895,7 +854,10 @@ export default function MapScreen({
           <Text style={styles.zoomReadout}>z{detentToZoom(edgeZoom.detent).toFixed(1)}</Text>
         </View>
 
-        <View style={styles.bottomCard}>
+        <View
+          style={styles.bottomCard}
+          onLayout={(e) => setBottomCardHeight(Math.round(e.nativeEvent.layout.height))}
+        >
           <View style={styles.bottomTopRow}>
             <Text style={styles.exploredText}>
               {formatExploredLabel(copy, exploredPct, zonesDone, 8)}
@@ -922,20 +884,18 @@ export default function MapScreen({
           ) : null}
           {shareToast ? <Text style={styles.shareToast}>{shareToast}</Text> : null}
           <View style={styles.bottomActionsRow}>
-            <Pressable
-              style={[
-                styles.walkRouteBtn,
-                walkingRoute ? styles.walkRouteBtnActive : null,
-                routeWorldPoints.length < 2 ? styles.walkRouteBtnDisabled : null,
-              ]}
-              onPress={() => setWalkingRoute((prev) => !prev)}
-              disabled={routeWorldPoints.length < 2}
-              testID="map-walk-route-btn"
-            >
-              <Text style={[styles.walkRouteText, walkingRoute ? styles.walkRouteTextActive : null]} numberOfLines={1}>
-                {walkingRoute ? copy.stopWalkButton : copy.walkAlongRouteButton}
-              </Text>
-            </Pressable>
+            {!isAdmin && fogState.overrideMode === "none" ? (
+              <Pressable
+                style={styles.resetFogBtn}
+                accessibilityRole="button"
+                onPress={handleResetFog}
+                testID="map-reset-fog-btn"
+              >
+                <Text style={styles.resetFogText} numberOfLines={1}>
+                  {copy.resetFogButton}
+                </Text>
+              </Pressable>
+            ) : null}
             <Pressable
               style={[
                 styles.shareButton,
@@ -1158,55 +1118,29 @@ function createStyles(colors: MapLayerColors, bottomInset: number) {
     railBelowBanner: {
       top: 256,
     },
-    leftWalkRail: {
+    walkDpad: {
       position: "absolute",
       left: 14,
-      top: 196,
       alignItems: "center",
-      gap: 4,
-      padding: 6,
-      borderRadius: 14,
-      backgroundColor: withAlpha(colors.controlSurface, 0.92),
-      borderWidth: 1,
-      borderColor: colors.controlHairline,
-    },
-    walkLabel: {
-      fontSize: 10,
-      fontWeight: "700",
-      color: colors.controlMutedInk,
+      gap: 2,
     },
     walkMiddleRow: {
       flexDirection: "row",
-      gap: 4,
+      gap: 2,
     },
     walkBtn: {
-      width: 28,
-      height: 28,
-      borderRadius: 8,
+      width: 30,
+      height: 30,
       alignItems: "center",
       justifyContent: "center",
-      backgroundColor: colors.ground,
-      borderWidth: 1,
-      borderColor: colors.controlHairline,
     },
     walkBtnLabel: {
-      fontSize: 14,
-      fontWeight: "800",
-      color: colors.controlInk,
-    },
-    resetFogBtn: {
-      marginTop: 4,
-      paddingHorizontal: 6,
-      paddingVertical: 3,
-      borderRadius: 8,
-      backgroundColor: colors.ground,
-      borderWidth: 1,
-      borderColor: colors.controlHairline,
-    },
-    resetFogText: {
-      fontSize: 9,
-      fontWeight: "700",
-      color: colors.controlMutedInk,
+      fontSize: 22,
+      lineHeight: 26,
+      color: colors.pinInk,
+      textShadowColor: withAlpha(colors.fogTint, 0.9),
+      textShadowOffset: { width: 0, height: 1 },
+      textShadowRadius: 4,
     },
     rightRail: {
       position: "absolute",
@@ -1308,7 +1242,7 @@ function createStyles(colors: MapLayerColors, bottomInset: number) {
     bottomActionHalf: {
       flex: 1,
     },
-    walkRouteBtn: {
+    resetFogBtn: {
       height: 38,
       borderRadius: 12,
       paddingHorizontal: 10,
@@ -1316,22 +1250,12 @@ function createStyles(colors: MapLayerColors, bottomInset: number) {
       justifyContent: "center",
       backgroundColor: colors.ground,
       borderWidth: 1,
-      borderColor: colors.controlHairline,
+      borderColor: colors.controlInputBorder,
     },
-    walkRouteBtnActive: {
-      backgroundColor: colors.routeLine,
-      borderColor: colors.routeLine,
-    },
-    walkRouteBtnDisabled: {
-      opacity: 0.48,
-    },
-    walkRouteText: {
+    resetFogText: {
       fontSize: 11,
       fontWeight: "700",
       color: colors.controlInk,
-    },
-    walkRouteTextActive: {
-      color: colors.pinInk,
     },
     shareButton: {
       height: 38,
