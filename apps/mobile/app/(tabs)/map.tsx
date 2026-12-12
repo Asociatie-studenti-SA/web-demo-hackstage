@@ -16,7 +16,6 @@ import Svg, {
   Defs,
   Line,
   Mask,
-  Pattern,
   Polyline,
   RadialGradient,
   Rect,
@@ -105,71 +104,6 @@ const DEMO_SIMULATOR_ENABLED = false;
 
 const NIBIRU_MAP_URI = "./harta-nibiru-2026.webp";
 
-/**
- * Fog texture tile: soft cumulus clouds (seeded, stable). Each cloud is a flat base
- * plus a row of round puffs, bigger in the middle, drawn in three soft layers:
- * a dark shadow below, the light body, and a brighter highlight on top-left.
- */
-const FOG_TEXTURE_TILE = 420;
-type CloudPuffLayer = "shadow" | "body" | "highlight";
-interface CloudPuff {
-  readonly cx: number;
-  readonly cy: number;
-  readonly r: number;
-  readonly layer: CloudPuffLayer;
-}
-const FOG_TEXTURE = (() => {
-  let seed = 0x6e1b1;
-  const rand = (): number => {
-    seed = (Math.imul(seed, 1103515245) + 12345) >>> 0;
-    return seed / 0x100000000;
-  };
-  const puffs: CloudPuff[] = [];
-  const CLOUDS = 6;
-  for (let c = 0; c < CLOUDS; c++) {
-    // Spread clouds on a loose grid so they do not pile up in one corner.
-    const cellX = (c % 3) / 3;
-    const cellY = Math.floor(c / 3) / 2;
-    const x = (cellX + rand() * 0.22) * FOG_TEXTURE_TILE;
-    const y = (cellY + 0.1 + rand() * 0.25) * FOG_TEXTURE_TILE;
-    const width = 90 + rand() * 70;
-    const count = 4 + Math.floor(rand() * 3);
-    for (let i = 0; i < count; i++) {
-      const t = count === 1 ? 0.5 : i / (count - 1);
-      const bulge = Math.sin(t * Math.PI); // 0 at the ends, 1 in the middle
-      const r = 16 + bulge * (18 + rand() * 14);
-      const cx = x + t * width;
-      const cy = y - bulge * (10 + rand() * 8);
-      puffs.push({ cx, cy: cy + r * 0.35, r: r * 1.05, layer: "shadow" });
-      puffs.push({ cx, cy, r, layer: "body" });
-      if (bulge > 0.4) {
-        puffs.push({ cx: cx - r * 0.25, cy: cy - r * 0.3, r: r * 0.6, layer: "highlight" });
-      }
-    }
-    // Flat cloud base that joins the puffs.
-    for (let i = 0; i <= 3; i++) {
-      puffs.push({ cx: x + (i / 3) * width, cy: y + 12, r: 18, layer: "body" });
-    }
-  }
-  const order: Record<CloudPuffLayer, number> = { shadow: 0, body: 1, highlight: 2 };
-  puffs.sort((p1, p2) => order[p1.layer] - order[p2.layer]);
-  // Repeat every puff at the 8 neighbouring tile offsets so clouds crossing an
-  // edge continue in the next tile and the pattern has no visible seams.
-  const offsets = [-1, 0, 1].flatMap((ox) => [-1, 0, 1].map((oy) => [ox, oy] as const));
-  return puffs.flatMap((puff) =>
-    offsets
-      .map(([ox, oy]) => ({ ...puff, cx: puff.cx + ox * FOG_TEXTURE_TILE, cy: puff.cy + oy * FOG_TEXTURE_TILE }))
-      .filter(
-        (pf) =>
-          pf.cx + pf.r > 0 && pf.cx - pf.r < FOG_TEXTURE_TILE && pf.cy + pf.r > 0 && pf.cy - pf.r < FOG_TEXTURE_TILE,
-      ),
-  );
-})();
-const CLOUD_PUFF_FILL: Record<CloudPuffLayer, string> = {
-  shadow: "url(#cloudShadowGrad)",
-  body: "url(#cloudBodyGrad)",
-  highlight: "url(#cloudHighlightGrad)",
-};
 const INITIAL_VENUE_CENTER_PT = projectLatLngToWorld(VENUE_CENTER);
 
 const NODE_COORDS = new Map<string, { readonly x: number; readonly y: number }>(
@@ -634,29 +568,6 @@ export default function MapScreen({
                       fill="url(#fogRevealGrad)"
                     />
                   </Mask>
-                  <RadialGradient id="cloudShadowGrad" cx="50%" cy="50%" r="50%">
-                    <Stop offset="0%" stopColor={colors.fogShade} stopOpacity="0.55" />
-                    <Stop offset="100%" stopColor={colors.fogShade} stopOpacity="0" />
-                  </RadialGradient>
-                  <RadialGradient id="cloudBodyGrad" cx="50%" cy="50%" r="50%">
-                    <Stop offset="0%" stopColor={colors.fogWisp} stopOpacity="0.2" />
-                    <Stop offset="70%" stopColor={colors.fogWisp} stopOpacity="0.14" />
-                    <Stop offset="100%" stopColor={colors.fogWisp} stopOpacity="0" />
-                  </RadialGradient>
-                  <RadialGradient id="cloudHighlightGrad" cx="50%" cy="50%" r="50%">
-                    <Stop offset="0%" stopColor={colors.fogWisp} stopOpacity="0.16" />
-                    <Stop offset="100%" stopColor={colors.fogWisp} stopOpacity="0" />
-                  </RadialGradient>
-                  <Pattern
-                    id="fogTexture"
-                    patternUnits="userSpaceOnUse"
-                    width={FOG_TEXTURE_TILE}
-                    height={FOG_TEXTURE_TILE}
-                  >
-                    {FOG_TEXTURE.map((puff, i) => (
-                      <Circle key={i} cx={puff.cx} cy={puff.cy} r={puff.r} fill={CLOUD_PUFF_FILL[puff.layer]} />
-                    ))}
-                  </Pattern>
                 </Defs>
                 <Rect
                   x={0}
@@ -665,14 +576,6 @@ export default function MapScreen({
                   height={MAP_WORLD_HEIGHT}
                   fill={colors.fogTint}
                   fillOpacity={fogVisibility.opacity}
-                  mask="url(#fogOfWarMask)"
-                />
-                <Rect
-                  x={0}
-                  y={0}
-                  width={MAP_WORLD_WIDTH}
-                  height={MAP_WORLD_HEIGHT}
-                  fill="url(#fogTexture)"
                   mask="url(#fogOfWarMask)"
                 />
               </Svg>

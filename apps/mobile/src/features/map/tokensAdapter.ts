@@ -46,9 +46,6 @@ export interface MapLayerColors {
   routeLine: string;
   /** Z-3 Skia Fog-of-War mist tint (full opacity baked in by `fogTintAlpha`). */
   fogTint: string;
-  /** Z-3 fog texture: light mist wisps and darker plum shade blobs. */
-  fogWisp: string;
-  fogShade: string;
   /** Z-4 friend pin colours (`AM` plum, `IO` coral). */
   friendAm: string;
   friendIo: string;
@@ -102,8 +99,6 @@ export function getMapLayerColors(mode: ThemeMode = DEFAULT_THEME_MODE): MapLaye
     restrictedHatch: withAlpha(tokens.brand.plum, 0.45),
     routeLine: tokens.brand.orchidStart,
     fogTint: THEME_TOKENS.night_oled.bg.canvas,
-    fogWisp: THEME_TOKENS.light_plum.bg.canvas,
-    fogShade: THEME_TOKENS.night_oled.brand.plum,
     friendAm: tokens.brand.orchidStart,
     friendIo: tokens.accent.coral,
     pinMedical: tokens.accent.coral,
