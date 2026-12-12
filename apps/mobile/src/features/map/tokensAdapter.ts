@@ -57,6 +57,9 @@ export interface MapLayerColors {
   pinExit: string;
   pinStage: string;
   pinFood: string;
+  /** High-contrast ink rendered inside colored waypoint badges & pins. */
+  pinIconInk: string;
+  pinDarkInk: string;
   /** Z-5 safety pin halo ring + accessible cased stroke. */
   safetyHalo: string;
   /** High-contrast pure white & dark slate inks invariant across dark/light themes. */
@@ -101,10 +104,12 @@ export function getMapLayerColors(mode: ThemeMode = DEFAULT_THEME_MODE): MapLaye
     pinMedical: tokens.accent.coral,
     pinWc: tokens.status.positive,
     pinInfo: tokens.brand.navy,
-    pinWater: tokens.brand.navy,
+    pinWater: tokens.brand.plum,
     pinExit: tokens.status.warning,
     pinStage: tokens.brand.orchidStart,
     pinFood: tokens.accent.bronze,
+    pinIconInk: THEME_TOKENS.light_plum.bg.canvas,
+    pinDarkInk: THEME_TOKENS.light_plum.text.primary,
     safetyHalo: THEME_TOKENS.light_plum.bg.canvas,
     pinInk: THEME_TOKENS.light_plum.bg.canvas,
     darkInk: THEME_TOKENS.light_plum.text.primary,

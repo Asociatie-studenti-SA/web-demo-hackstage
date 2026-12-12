@@ -34,6 +34,8 @@ import {
   VENUE_CENTER,
   VENUE_POIS,
   VENUE_WALK_EDGES,
+  WaypointGlyph,
+  WaypointPinMarker,
   assertSafetyAboveFog,
   buildShareCard,
   canShareFogCard,
@@ -43,6 +45,7 @@ import {
   detentToZoom,
   enterFogOverride,
   exitFogOverride,
+  filterKeyToWaypointKind,
   findNearestPoiForPosition,
   findNearestStormPoint,
   formatExploredLabel,
@@ -58,6 +61,9 @@ import {
   projectLatLngToWorld,
   resolveFogRender,
   resolveMapFogVisibility,
+  resolvePoiWaypointKind,
+  resolveWaypointColor,
+  resolveWaypointIconColor,
   saveFogControllerState,
   solveTraseu,
   stepUserPosition,
@@ -631,35 +637,26 @@ export default function MapScreen({
 
             {nonSafetyPois.map((poi) => {
               const pt = projectLatLngToWorld(poi.position);
-              const isSelected = poi.id === selectedPoiId;
-              const matches = isPoiHighlighted(poi);
+              const kind = resolvePoiWaypointKind(poi);
+              const pinColor = resolveWaypointColor(kind, colors);
+              const iconColor = resolveWaypointIconColor(kind, colors);
               return (
-                <Pressable
+                <WaypointPinMarker
                   key={poi.id}
-                  accessibilityRole="button"
-                  accessibilityLabel={poi.name}
+                  poi={poi}
+                  kind={kind}
+                  point={pt}
+                  color={pinColor}
+                  iconColor={iconColor}
+                  haloColor={colors.safetyHalo}
+                  ringColor={colors.controlInk}
+                  calloutBg={colors.controlSurface}
+                  calloutText={colors.controlInk}
+                  isSelected={poi.id === selectedPoiId}
+                  dimmed={!isPoiHighlighted(poi)}
+                  isSafety={false}
                   onPress={() => handleSelectPoi(poi)}
-                  style={[
-                    styles.venuePin,
-                    {
-                      left: pt.x - 46,
-                      top: pt.y - 16,
-                      backgroundColor: poi.category === "food" ? colors.pinFood : colors.pinStage,
-                      opacity: matches ? 1 : 0.36,
-                    },
-                    isSelected ? styles.selectedPinRing : null,
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.safetyPinLabel,
-                      { color: pinTextColor(poi, colors, resolvedTheme) },
-                    ]}
-                    numberOfLines={1}
-                  >
-                    {poi.name}
-                  </Text>
-                </Pressable>
+                />
               );
             })}
             {friendPins.map((pin) => {
@@ -679,16 +676,24 @@ export default function MapScreen({
           >
             {SAFETY_POIS.map((poi) => {
               const pt = projectLatLngToWorld(poi.position);
+              const kind = resolvePoiWaypointKind(poi);
+              const pinColor = resolveWaypointColor(kind, colors);
+              const iconColor = resolveWaypointIconColor(kind, colors);
               return (
-                <SafetyPin
+                <WaypointPinMarker
                   key={poi.id}
                   poi={poi}
+                  kind={kind}
                   point={pt}
-                  color={safetyColor(poi, colors)}
-                  textColor={pinTextColor(poi, colors, resolvedTheme)}
+                  color={pinColor}
+                  iconColor={iconColor}
+                  haloColor={colors.safetyHalo}
+                  ringColor={colors.controlInk}
+                  calloutBg={colors.controlSurface}
+                  calloutText={colors.controlInk}
                   isSelected={poi.id === selectedPoiId}
                   dimmed={!isPoiHighlighted(poi)}
-                  styles={styles}
+                  isSafety
                   onPress={() => handleSelectPoi(poi)}
                 />
               );
@@ -744,15 +749,38 @@ export default function MapScreen({
         <View style={styles.filterRow}>
           {(Object.keys(copy.filters) as Array<keyof typeof copy.filters>).map((key) => {
             const active = activeFilter === key;
+            const kind = filterKeyToWaypointKind(key);
+            const chipColor = resolveWaypointColor(kind, colors);
+            const iconColor = resolveWaypointIconColor(kind, colors);
             return (
               <Pressable
                 key={key}
                 accessibilityRole="button"
                 accessibilityState={{ selected: active }}
                 onPress={() => handleToggleFilter(key)}
-                style={[styles.filterChip, active ? styles.filterChipActive : null]}
+                style={[
+                  styles.filterChip,
+                  active
+                    ? { backgroundColor: chipColor, borderColor: chipColor }
+                    : { borderColor: withAlpha(chipColor, 0.45) },
+                ]}
               >
-                <Text style={[styles.filterChipText, active ? styles.filterChipTextActive : null]}>
+                <View
+                  style={[
+                    styles.filterIconBadge,
+                    {
+                      backgroundColor: active ? withAlpha(iconColor, 0.2) : chipColor,
+                    },
+                  ]}
+                >
+                  <WaypointGlyph kind={kind} color={iconColor} size={12} />
+                </View>
+                <Text
+                  style={[
+                    styles.filterChipText,
+                    active ? { color: iconColor } : null,
+                  ]}
+                >
                   {copy.filters[key]}
                 </Text>
               </Pressable>
@@ -872,9 +900,19 @@ export default function MapScreen({
             <Text style={styles.exploredText}>
               {formatExploredLabel(copy, exploredPct, zonesDone, 8)}
             </Text>
-            {selectedPoi ? (
-              <Text style={styles.selectedPoiBadge}>{selectedPoi.name}</Text>
-            ) : null}
+            {selectedPoi ? (() => {
+              const kind = resolvePoiWaypointKind(selectedPoi);
+              const badgeColor = resolveWaypointColor(kind, colors);
+              const iconColor = resolveWaypointIconColor(kind, colors);
+              return (
+                <View style={[styles.selectedPoiBadgeWrap, { backgroundColor: badgeColor }]}>
+                  <WaypointGlyph kind={kind} color={iconColor} size={13} />
+                  <Text style={[styles.selectedPoiBadgeText, { color: iconColor }]}>
+                    {selectedPoi.name}
+                  </Text>
+                </View>
+              );
+            })() : null}
           </View>
           {traseu ? (
             <Text style={styles.traseuSummary}>
@@ -943,70 +981,6 @@ export default function MapScreen({
   );
 }
 
-interface SafetyPinProps {
-  readonly poi: VenuePoi;
-  readonly point: { readonly x: number; readonly y: number };
-  readonly color: string;
-  readonly textColor: string;
-  readonly isSelected: boolean;
-  readonly dimmed: boolean;
-  readonly styles: ReturnType<typeof createStyles>;
-  readonly onPress: () => void;
-}
-
-function SafetyPin({
-  poi,
-  point,
-  color,
-  textColor,
-  isSelected,
-  dimmed,
-  styles,
-  onPress,
-}: SafetyPinProps): React.JSX.Element {
-  return (
-    <Pressable
-      style={[
-        styles.safetyPin,
-        {
-          left: point.x - 32,
-          top: point.y - 16,
-          backgroundColor: color,
-          opacity: dimmed ? 0.36 : 1,
-        },
-        isSelected ? styles.selectedPinRing : null,
-      ]}
-      accessibilityRole="button"
-      accessibilityLabel={poi.name}
-      onPress={onPress}
-    >
-      <Text style={[styles.safetyPinLabel, { color: textColor }]}>{poi.name}</Text>
-    </Pressable>
-  );
-}
-
-function pinTextColor(poi: VenuePoi, colors: MapLayerColors, themeMode: ThemeMode): string {
-  if (poi.slug === "exit") return colors.darkInk;
-  if (poi.slug === "wc" && themeMode === "sunlight_hbm") return colors.darkInk;
-  if (poi.category === "food" && themeMode !== "light_plum") return colors.darkInk;
-  return colors.pinInk;
-}
-
-function safetyColor(poi: VenuePoi, colors: MapLayerColors): string {
-  switch (poi.slug) {
-    case "medical":
-      return colors.pinMedical;
-    case "wc":
-      return colors.pinWc;
-    case "info":
-      return colors.pinInfo;
-    case "water":
-      return colors.pinWater;
-    default:
-      return colors.pinExit;
-  }
-}
-
 function createStyles(colors: MapLayerColors, bottomInset: number) {
   return StyleSheet.create({
     root: {
@@ -1046,38 +1020,6 @@ function createStyles(colors: MapLayerColors, bottomInset: number) {
     friendInitials: {
       color: colors.pinInk,
       fontSize: 12,
-      fontWeight: "700",
-    },
-    venuePin: {
-      position: "absolute",
-      minWidth: 84,
-      height: 30,
-      borderRadius: 10,
-      paddingHorizontal: 8,
-      alignItems: "center",
-      justifyContent: "center",
-      borderWidth: 1.5,
-      borderColor: colors.safetyHalo,
-    },
-    safetyPin: {
-      position: "absolute",
-      minWidth: 64,
-      height: 32,
-      borderRadius: 10,
-      paddingHorizontal: 8,
-      alignItems: "center",
-      justifyContent: "center",
-      borderWidth: 2,
-      borderColor: colors.safetyHalo,
-    },
-    selectedPinRing: {
-      borderWidth: 3,
-      borderColor: colors.controlInk,
-      transform: [{ scale: 1.08 }],
-    },
-    safetyPinLabel: {
-      color: colors.pinInk,
-      fontSize: 11,
       fontWeight: "700",
     },
     userBeacon: {
@@ -1153,24 +1095,28 @@ function createStyles(colors: MapLayerColors, bottomInset: number) {
       gap: 6,
     },
     filterChip: {
-      paddingHorizontal: 11,
-      paddingVertical: 6,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
+      paddingLeft: 6,
+      paddingRight: 11,
+      paddingVertical: 5,
       borderRadius: 16,
       backgroundColor: colors.controlSurface,
       borderWidth: 1,
       borderColor: colors.controlInputBorder,
     },
-    filterChipActive: {
-      backgroundColor: colors.routeLine,
-      borderColor: colors.routeLine,
+    filterIconBadge: {
+      width: 20,
+      height: 20,
+      borderRadius: 10,
+      alignItems: "center",
+      justifyContent: "center",
     },
     filterChipText: {
       fontSize: 12,
-      fontWeight: "600",
+      fontWeight: "700",
       color: colors.controlInk,
-    },
-    filterChipTextActive: {
-      color: colors.pinInk,
     },
     stormBanner: {
       minHeight: 44,
@@ -1332,14 +1278,17 @@ function createStyles(colors: MapLayerColors, bottomInset: number) {
       color: colors.controlInk,
       fontVariant: ["tabular-nums"],
     },
-    selectedPoiBadge: {
-      fontSize: 12,
-      fontWeight: "700",
-      color: colors.pinInk,
-      backgroundColor: colors.routeLine,
-      paddingHorizontal: 8,
-      paddingVertical: 2,
+    selectedPoiBadgeWrap: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 5,
+      paddingHorizontal: 9,
+      paddingVertical: 3,
       borderRadius: 999,
+    },
+    selectedPoiBadgeText: {
+      fontSize: 12,
+      fontWeight: "800",
     },
     traseuSummary: {
       fontSize: 13,

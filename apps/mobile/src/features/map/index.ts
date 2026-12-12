@@ -1,4 +1,6 @@
 export * from "./tokensAdapter.ts";
+export * from "./waypointStyle.ts";
+export * from "./WaypointGlyph.tsx";
 export * from "./venue.ts";
 export * from "./routing.ts";
 export * from "./fogEngine.ts";

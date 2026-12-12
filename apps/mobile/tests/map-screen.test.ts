@@ -82,6 +82,12 @@ import {
   serializeFogControllerState,
   stepUserPosition,
 } from "../src/features/map/fogOverlayState.ts";
+import {
+  filterKeyToWaypointKind,
+  resolvePoiWaypointKind,
+  resolveWaypointColor,
+  resolveWaypointIconColor,
+} from "../src/features/map/waypointStyle.ts";
 import { FOG_TINT_ALPHA, getMapLayerColors, withAlpha } from "../src/features/map/tokensAdapter.ts";
 import { THEMES as SHARED_THEMES } from "../../../packages/shared/src/index.ts";
 
@@ -537,4 +543,50 @@ test("findNearestPoiForPosition resolves nearest Medical and Exit POIs", () => {
   const state = createInitialFogControllerState();
   assert.equal(findNearestPoiForPosition(state.userPosition, medicalPois).slug, "medical");
   assert.equal(findNearestPoiForPosition(state.userPosition, exitPois).slug, "exit");
+});
+
+// ---------------------------------------------------------------------------
+// Color-coded symbol waypoints aligned with top category filters
+// ---------------------------------------------------------------------------
+
+test("filter categories and map waypoints share identical color-coding and symbols across all themes", () => {
+  const pairs = [
+    ["scene", "poi-main-stage", "stage"],
+    ["mancare", "poi-food-court", "food"],
+    ["wc", "poi-wc", "wc"],
+    ["info", "poi-info", "info"],
+    ["medical", "poi-medical", "medical"],
+  ] as const;
+
+  for (const mode of ["light_plum", "night_oled", "sunlight_hbm"] as const) {
+    const colors = getMapLayerColors(mode);
+    for (const [filterKey, poiId, expectedKind] of pairs) {
+      const poi = VENUE_POIS.find((p) => p.id === poiId);
+      assert.ok(poi, `missing POI ${poiId}`);
+      const filterKind = filterKeyToWaypointKind(filterKey);
+      const poiKind = resolvePoiWaypointKind(poi);
+      assert.equal(filterKind, expectedKind);
+      assert.equal(poiKind, expectedKind);
+      assert.equal(resolveWaypointColor(filterKind, colors), resolveWaypointColor(poiKind, colors));
+    }
+
+    for (const poi of VENUE_POIS) {
+      const kind = resolvePoiWaypointKind(poi);
+      const fill = resolveWaypointColor(kind, colors);
+      const ink = resolveWaypointIconColor(kind, colors);
+      assert.ok(fill.length > 0);
+      assert.ok(ink.length > 0);
+      assert.notEqual(fill, ink);
+    }
+  }
+  const nightColors = getMapLayerColors("night_oled");
+  assert.equal(resolveWaypointIconColor("food", nightColors), nightColors.pinDarkInk);
+});
+
+test("map screen renders WaypointPinMarker and WaypointGlyph instead of text-box pins", () => {
+  const source = readScreen();
+  assert.match(source, /WaypointPinMarker/);
+  assert.match(source, /WaypointGlyph/);
+  assert.doesNotMatch(source, /styles\.venuePin/);
+  assert.doesNotMatch(source, /styles\.safetyPin/);
 });
