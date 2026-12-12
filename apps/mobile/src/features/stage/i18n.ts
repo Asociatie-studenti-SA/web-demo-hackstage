@@ -7,6 +7,9 @@ export interface StageCopy {
   readonly settingsA11y: string;
   readonly notificationsA11y: string;
   readonly liveNow: string;
+  readonly scheduledBadge: string;
+  readonly liveVibeUpcomingHint: (startLabel: string) => string;
+  readonly backToLiveHint: string;
   readonly openArtistA11y: string;
   readonly crowdPulse: string;
   readonly crowdPulseWarming: string;
@@ -40,6 +43,10 @@ const RO: StageCopy = {
   settingsA11y: "Setări",
   notificationsA11y: "Notificări",
   liveNow: "LIVE NOW",
+  scheduledBadge: "URMEAZĂ",
+  liveVibeUpcomingHint: (startLabel: string) =>
+    `Live Vibe se activează la startul setului (${startLabel})`,
+  backToLiveHint: "Pe scenă acum · Apasă pentru LIVE",
   openArtistA11y: "Deschide profilul artistului",
   crowdPulse: "Live Vibe",
   crowdPulseWarming: "Se adună voturile live…",
@@ -72,6 +79,10 @@ const EN: StageCopy = {
   settingsA11y: "Settings",
   notificationsA11y: "Notifications",
   liveNow: "LIVE NOW",
+  scheduledBadge: "UP NEXT",
+  liveVibeUpcomingHint: (startLabel: string) =>
+    `Live Vibe opens when the set starts (${startLabel})`,
+  backToLiveHint: "On stage now · Tap for LIVE",
   openArtistA11y: "Open artist profile",
   crowdPulse: "LIVE crowd pulse",
   crowdPulseWarming: "Live pulse warming up…",

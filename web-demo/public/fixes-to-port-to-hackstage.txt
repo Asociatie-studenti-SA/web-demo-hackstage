@@ -4,7 +4,7 @@ STAGEBUDDY — LISTA FIXURILOR DE PORTAT ULTERIOR IN REPO-UL ORIGINAL HACKSTAGE
 Repo Demo        : https://github.com/Asociatie-studenti-SA/web-demo-hackstage
 Repo Original    : https://github.com/Asociatie-studenti-SA/HackStage (neatins)
 Data             : 2026-12-12
-Teste verificate : check-invariants OK (6/6), Node 686/686 pass, Python 92/92 pass
+Teste verificate : check-invariants OK (6/6), Node 687/687 pass, Python 92/92 pass
 
 Acest fișier documentează toate modificările aplicate în `web-demo-hackstage`
 (exclusiv în acest repo), astfel încât să poată fi aplicate curat și în
@@ -250,6 +250,29 @@ Ce s-a reparat:
   - Adăugat `pinTextColor()` pentru contrast ridicat pe orice pin (inclusiv pini
     galbeni/verzi/portocalii pe Dark Mode) și contrast curat pe `stormBanner`,
     `shareButtonLocked`, `traseuSummary` și `friendsButton`.
+
+--------------------------------------------------------------------------------
+FIX 12: PAGINĂ DINAMICĂ PENTRU ARTIȘTII DIN "URMEAZĂ:" + EVIDENȚIERE ARTIST LIVE
+--------------------------------------------------------------------------------
+Fișiere modificate:
+  - `apps/mobile/src/features/stage/contracts.ts` (`isLive?: boolean` pe `LineupEntry`)
+  - `apps/mobile/src/features/stage/i18n.ts` (`scheduledBadge`, `liveVibeUpcomingHint`, `backToLiveHint`)
+  - `apps/mobile/src/features/stage/sandboxApi.ts` (`ARTIST_CATALOG` + `getSetById` / `getTopTracksForSet` / `getCarouselEntriesForSelected`)
+  - `apps/mobile/src/features/stage/LiveHero.tsx`
+  - `apps/mobile/src/features/stage/UrmeazaCarousel.tsx`
+  - `apps/mobile/src/features/stage/StageScreen.tsx`
+  - `apps/mobile/tests/stage-screen.test.ts`
+
+Ce s-a adăugat:
+  - La tap pe oricare card din `Urmează:` (`ALEX VELEA`, `MGK`, `CARLA'S DREAMS`),
+    `StageScreen` comută hero-ul și lista `Cele mai ascultate piese` pe acel
+    artist (aceeași structură ca pagina lui Albert NBN: poză publică reală,
+    interval orar, progress 0%, badge `URMEAZĂ` și 5 piese reale Deezer cu coperți).
+  - Bara interactivă `Live Vibe` se afișează exclusiv la artistul activ (`LIVE`);
+    pentru artiștii viitori apare o notă discretă că votul pornește la startul setului.
+  - Artistul activ LIVE (`ALBERT NBN`) îi ia locul artistului selectat în
+    caruselul `Urmează:`, evidențiat distinct (fundal `orchidStart`, contur coral,
+    badge `● LIVE NOW` și tap direct pentru revenirea la setul live).
 
 --------------------------------------------------------------------------------
 CUM SE PORTĂ ÎNAPOI ÎN REPO-UL `HackStage`

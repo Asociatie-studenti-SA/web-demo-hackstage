@@ -388,3 +388,33 @@ test("sandbox vote casting respects the ticket and cooldown guards", () => {
   const bell = store.toggleLineupBell("set-velea");
   assert.equal(bell?.bellArmed, true);
 });
+
+test("selecting an Urmează artist swaps hero set, tracks, and highlights the LIVE artist in place", () => {
+  const store = new StageSandboxStore();
+
+  const veleaSet = store.getSetById("set-velea");
+  assert.equal(veleaSet.artist.name, "ALEX VELEA");
+  assert.equal(veleaSet.status, "SCHEDULED");
+  assert.equal(veleaSet.progress, 0);
+  const veleaTracks = store.getTopTracksForSet("set-velea");
+  assert.equal(veleaTracks.length, 5);
+  assert.equal(veleaTracks[0].title, "Bam Bam");
+
+  const swappedFromVelea = store.getCarouselEntriesForSelected("set-velea");
+  assert.equal(swappedFromVelea[0].id, "set-albert-nbn");
+  assert.equal(swappedFromVelea[0].isLive, true);
+  assert.equal(swappedFromVelea[1].id, "set-mgk");
+  assert.equal(swappedFromVelea[2].id, "set-carlas");
+
+  const swappedFromCarlas = store.getCarouselEntriesForSelected("set-carlas");
+  assert.equal(swappedFromCarlas[0].id, "set-velea");
+  assert.equal(swappedFromCarlas[2].id, "set-albert-nbn");
+  assert.equal(swappedFromCarlas[2].isLive, true);
+
+  const restored = store.getCarouselEntriesForSelected("set-albert-nbn");
+  assert.deepEqual(
+    restored.map((e) => e.id),
+    ["set-velea", "set-mgk", "set-carlas"]
+  );
+  assert.ok(restored.every((e) => !e.isLive));
+});

@@ -54,6 +54,7 @@ export interface LineupEntry {
   readonly startLabel: string;
   readonly endLabel: string;
   readonly bellArmed: boolean;
+  readonly isLive?: boolean;
 }
 
 export interface ArtistBio {
