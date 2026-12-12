@@ -4,7 +4,7 @@ STAGEBUDDY — LISTA FIXURILOR DE PORTAT ULTERIOR IN REPO-UL ORIGINAL HACKSTAGE
 Repo Demo        : https://github.com/Asociatie-studenti-SA/web-demo-hackstage
 Repo Original    : https://github.com/Asociatie-studenti-SA/HackStage (neatins)
 Data             : 2026-12-13
-Teste verificate : check-invariants OK (6/6), Node 695/695 pass (shared 199 + supabase 277 + apps/e2e 219), Python 92/92 pass
+Teste verificate : check-invariants OK (6/6), Node 701/701 pass (shared 199 + supabase 277 + apps/e2e 225), Python 92/92 pass
 
 Acest fișier documentează toate modificările aplicate în `web-demo-hackstage`
 (exclusiv în acest repo), astfel încât să poată fi aplicate curat și în
@@ -290,6 +290,34 @@ Ce aduce PR #1 + ce s-a reparat la integrarea pe `main`:
   - Fix 13c (`LightshowOverlay.tsx`): înlocuit accentele mov (`orchidStart`/`orchidEnd`) de pe butonul și selectorul `Sector` cu alb/negru pur (`blitz.on`/`blitz.off`), respectând simularea strict alb-negru de blitz.
   - Fix 13d (`opsStore.ts`): uniformizat badge-ul live din `Light Show Studio` (`"LIVE NOW"` în loc de `"LIVE ACUM"`).
   - Fix 13e (`LiveHero.tsx`, `LightshowOverlay.tsx`): eliminat `<Pressable>` imbricat (`<button>` în `<button>`) atât între cardul artistului și butonul `✦ Light show`, cât și între fundalul de închidere și controalele `Gentle Glow` / `Sector` din overlay, ca `✦ Light show` să se deschidă instant la tap pe web/mobile preview.
+
+--------------------------------------------------------------------------------
+FIX 14: PR #2 (`feat/map-fog-of-war`) — FOG-OF-WAR INTERACTIV, ADMIN BYPASS & URGENȚĂ/STORM + FIXURI INTEGRARE
+--------------------------------------------------------------------------------
+Fișiere modificate / adăugate:
+  - `apps/mobile/src/features/map/{fogOverlayState.ts,i18n.ts,index.ts}`, `apps/mobile/app/(tabs)/map.tsx`
+  - `apps/mobile/src/features/food/FoodScreen.tsx` (rutare `/map?poi=medical&emergency=medical`)
+  - `web-demo/src/shims/react-native-svg.tsx` (`Defs`, `Mask`, `RadialGradient`, `Stop`), `web-demo/src/mobile-host/main.tsx`, `web-demo/src/portal/PortalApp.tsx`
+  - `apps/mobile/tests/map-screen.test.ts`
+
+Ce aduce PR #2 + ce s-a reparat la integrarea pe `main`:
+  - Mască SVG radială Z-3 persistentă cu dezvăluire prin D-pad, `Simulează mers` sau geolocație în perimetru, plus bypass complet (`Admin · Fără ceață`) pentru `admin` / `wbt_ops` cu păstrarea rutei la schimbarea rolului.
+  - Ridicare temporară a ceții la `0%` în Urgență Medicală (+1h Food) și Storm Mode, cu restaurare exactă a progresului pre-override la încheiere.
+  - Fix 14a (`map.tsx` — Rules of Hooks): mutat `if (guardRedirect) return null;` după toate hook-urile `useMemo`/`useCallback`/`useEffect`, eliminând apelurile condiționate de hook-uri.
+  - Fix 14b (`map.tsx` — integrare Storm Mode `FIX 10`): păstrat rutarea Dijkstra (`findNearestStormPoint`) spre cel mai apropiat adăpost (`Medical`/`Ieșire`), linia de traseu aurie (`colors.stormShelter`), distanța/timpul în bannerul `stormBanner` și POI-ul inițial implicit `"poi-info"`.
+  - Fix 14c (`map.tsx` — contrast Dark Mode & anti-overlap): restaurat contraste sigure (`adminBadgeText: colors.darkInk`, `emergencyBannerText: colors.pinInk`, `emergencyFinishBtn: colors.pinInk`, `walkRouteTextActive: colors.pinInk`, `stormBannerText: colors.darkInk`, `shareButtonLockedText: colors.controlInk`, `traseuSummary: colors.accentText`) și adăugat `railBelowBanner` + `walkRouteBtnDisabled` ca bannerul de urgență/furtună să nu se suprapună peste D-pad / zoom.
+
+--------------------------------------------------------------------------------
+FIX 15: PR #3 (`feat/map-fog-and-waypoints`) — PINI VECTORIALI COLORAȚI PE CATEGORII & LEGENDĂ + FIX CONTRAST
+--------------------------------------------------------------------------------
+Fișiere modificate / adăugate:
+  - `apps/mobile/src/features/map/{WaypointGlyph.tsx,waypointStyle.ts,tokensAdapter.ts,index.ts}`
+  - `apps/mobile/app/(tabs)/map.tsx`, `apps/mobile/tests/map-screen.test.ts`
+
+Ce aduce PR #3 + ce s-a reparat la integrarea pe `main`:
+  - Pinii text au fost înlocuiți cu markeri tip lacrimă (`WaypointPinMarker` + `WaypointGlyph` SVG: `Scene`, `Mâncare`, `WC`, `Info`, `Medical`, `Apă`, `Ieșire`), sincronizați coloristic cu badge-urile de filtrare de sus și badge-ul POI selectat.
+  - Fix 15a (`tokensAdapter.ts`): păstrat `safetyHalo` alb (`THEME_TOKENS.light_plum.bg.canvas`) pe toate temele (Dark/Sunlight/Light) pentru lizibilitatea conturului pinilor.
+  - Fix 15b (`waypointStyle.ts`): înlocuit verificarea statică din `resolveWaypointIconColor` cu detecție dinamică pe luminanță (`isLightHex`) fără literal hex brut, astfel încât simbolurile de pe pini/filtre luminoase (`exit`, `wc` și `food` pe `night_oled`) să folosească automat cerneală închisă (`colors.pinDarkInk`) cu contrast ridicat.
 
 --------------------------------------------------------------------------------
 CUM SE PORTĂ ÎNAPOI ÎN REPO-UL `HackStage`
