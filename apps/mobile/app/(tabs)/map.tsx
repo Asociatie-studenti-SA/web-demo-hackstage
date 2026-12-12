@@ -213,9 +213,11 @@ export default function MapScreen({
   const panResponder = useMemo(
     () =>
       PanResponder.create({
-        onStartShouldSetPanResponder: () => false,
+        onStartShouldSetPanResponder: () => true,
         onMoveShouldSetPanResponder: (_evt, gesture) =>
           Math.abs(gesture.dx) > 4 || Math.abs(gesture.dy) > 4,
+        onMoveShouldSetPanResponderCapture: (_evt, gesture) =>
+          Math.abs(gesture.dx) > 6 || Math.abs(gesture.dy) > 6,
         onPanResponderGrant: () => {
           panStartRef.current = panOffsetRef.current;
         },
@@ -353,6 +355,7 @@ export default function MapScreen({
           <View
             style={[styles.layer, { zIndex: getLayerZIndex("basemap") }]}
             accessibilityLabel={`MapLibre ${CAMERA_LOCK.androidView}`}
+            pointerEvents="none"
           >
             <View style={styles.basemap}>
               <Image

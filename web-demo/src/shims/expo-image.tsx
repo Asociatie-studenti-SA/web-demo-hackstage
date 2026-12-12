@@ -90,6 +90,8 @@ export function Image({
       <img
         src={resolvedSrc}
         alt={accessibilityLabel ?? ""}
+        draggable={false}
+        onDragStart={(e) => e.preventDefault()}
         onError={() => setErrored(true)}
         style={{
           width: "100%",
@@ -97,6 +99,9 @@ export function Image({
           display: "block",
           objectFit: contentFit === "cover" ? "cover" : contentFit === "contain" ? "contain" : "fill",
           borderRadius: flat?.borderRadius,
+          userSelect: "none",
+          WebkitUserSelect: "none",
+          pointerEvents: "none",
         }}
       />
     </View>
