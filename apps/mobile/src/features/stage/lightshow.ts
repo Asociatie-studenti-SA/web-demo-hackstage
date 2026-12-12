@@ -1,4 +1,33 @@
 import type { LightshowCue } from "./contracts.ts";
+import {
+  LIGHTSHOW_BROADCAST_CHANNEL,
+  LIGHTSHOW_STORAGE_KEY,
+  createDefaultLightshowPatterns,
+  evaluatePatternAtTime,
+  findDefaultLitSector,
+  getActivePatternForArtist,
+  loadLightshowPatternsFromStorage,
+  parseLightshowPatterns,
+  type ArtistLightshowPattern,
+} from "../../../../../packages/shared/src/stage/lightshowPatterns.ts";
+
+export {
+  LIGHTSHOW_BROADCAST_CHANNEL,
+  LIGHTSHOW_STORAGE_KEY,
+  createDefaultLightshowPatterns,
+  evaluatePatternAtTime,
+  findDefaultLitSector,
+  getActivePatternForArtist,
+  loadLightshowPatternsFromStorage,
+  parseLightshowPatterns,
+  type ArtistLightshowPattern,
+};
+
+/** Resolve the active synced lightshow pattern for a lineup artist (offline-safe). */
+export function resolveActiveArtistPattern(artistId: string): ArtistLightshowPattern {
+  const patterns = loadLightshowPatternsFromStorage();
+  return getActivePatternForArtist(patterns, artistId);
+}
 
 /**
  * Epilepsy-safe lightshow engine (docs/SPEC.md Section 8.2, ITU-R BT.1702-3).

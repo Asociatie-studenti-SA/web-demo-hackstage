@@ -11,6 +11,12 @@
  * unset, and falls back cleanly if live endpoints are unreachable.
  */
 
+import {
+  createDefaultLightshowPatterns,
+  isLightshowArtistId,
+  sanitizePattern,
+  type ArtistLightshowPattern,
+} from "./lightshowPatterns.ts";
 import { resolveRuntimeEnvConfig, type RuntimeEnvConfig } from "./studioApi.ts";
 import type { AppRole, I18nText, Locale, WorkerMode } from "./types.ts";
 
@@ -62,11 +68,75 @@ export const OPS_COPY = {
     tabVenue: "Venue Bundle",
     tabSafety: "Siguranță Alimentară",
     tabEscrow: "Escrow & Vision",
+    tabLightshow: "Light Show Studio",
     kpiZonesPois: "Zone / POI-uri",
     kpiSafetyPins: "Pini Z-5 Siguranță",
     kpiHaltedStalls: "Standuri oprite",
     kpiEscrowLocked: "Escrow blocat",
     kpiEscrowSettled: "Escrow decontat",
+    kpiLightshowPatterns: "Patternuri Light Show",
+    lightshowHeading: "4. Light Show Studio & Matrice Locație (Blitz)",
+    lightshowSubheading:
+      "Creează patternuri binare alb/negru pentru blitz-ul telefonului, litere pixelate sau forme bazate pe coordonate GPS în fața scenei. În web demo, telefonul simulează blitz-ul pe ecran.",
+    lightshowPseBadge: "PSE Safe ≤ 2,5 Hz (≤ 0,5 Hz Gentle Glow) · Fără roșu saturat",
+    lightshowArtistLabel: "Artist lineup Costinești (fix 4 artiști)",
+    lightshowLiveBadge: "LIVE NOW",
+    lightshowLibraryTitle: "Patternuri salvate pentru artist",
+    lightshowNewBtn: "+ Pattern nou",
+    lightshowDuplicateBtn: "Duplică",
+    lightshowDeleteBtn: "Șterge",
+    lightshowSetActiveBtn: "Setează Activ / Live",
+    lightshowActiveBadge: "ACTIV LIVE",
+    lightshowStageFront: "▲ SCENĂ / STAGE FRONT ▲",
+    lightshowStageLeft: "Stage Left (Vest)",
+    lightshowStageRight: "Stage Right (Est)",
+    lightshowBackArena: "Spate Arenă",
+    lightshowBrushLabel: "Pensulă",
+    lightshowBrushToggle: "Comută",
+    lightshowBrushPaint: "Aprinde (Blitz ON)",
+    lightshowBrushErase: "Stinge (Blitz OFF)",
+    lightshowInvertBtn: "Invertește",
+    lightshowMirrorBtn: "Oglindește",
+    lightshowFillBtn: "Umple tot",
+    lightshowClearBtn: "Golește",
+    lightshowGridLinesLabel: "Linii grilă",
+    lightshowPlayBtn: "Redă live",
+    lightshowPauseBtn: "Pauză",
+    lightshowDeadPixelBtn: "Test Fullscreen (Dead-Pixel)",
+    lightshowGpsLabel: "Sector GPS selectat",
+    lightshowGpsHint: "Treci cu mouse-ul sau apasă pe un pixel din grilă pentru coordonatele GPS ale sectorului.",
+    lightshowTimelineTitle: "Timeline animație (frame-uri)",
+    lightshowAddFrameBtn: "+ Frame",
+    lightshowDuplicateFrameBtn: "Duplică F",
+    lightshowDeleteFrameBtn: "Șterge F",
+    lightshowSettingsTitle: "Parametri & Generator Forme / Litere",
+    lightshowPatternNameLabel: "Nume pattern",
+    lightshowGridPresetLabel: "Rezoluție mulțime (sectoare GPS)",
+    lightshowHzLabel: "Frecvență blitz (Hz)",
+    lightshowGentleGlowLabel: "Mod Gentle Glow (plafon 0,5 Hz)",
+    lightshowSaveBtn: "Salvează & Sincronizează Live",
+    lightshowSavedToast: "Pattern salvat și sincronizat cu simulatorul mobil.",
+    lightshowTextTitle: "Generator Litere / Text (Font 5×7)",
+    lightshowTextPlaceholder: "Ex: NBN, WBT, ❤️",
+    lightshowApplyTextBtn: "Aplică pe frame",
+    lightshowMarqueeBtn: "Animație Marquee",
+    lightshowShapesTitle: "Forme spațiale presetate",
+    lightshowShapeTargetFrame: "Frame curent",
+    lightshowShapeTargetAnim: "Animație 4F",
+    lightshowDeadPixelTitle: "Panou Diagnostic Fullscreen · Test Pixeli & Blitz",
+    lightshowDeadPixelSub: "Verifică uniformitatea sectoarelor GPS și simularea telefoanelor offline (ESC pentru închidere).",
+    lightshowModePattern: "Pattern Live",
+    lightshowModeAllOn: "All ON (Alb)",
+    lightshowModeAllOff: "All OFF (Negru)",
+    lightshowModeChecker: "Șah (A/B)",
+    lightshowModeScanH: "Scan Orizontal",
+    lightshowModeScanV: "Scan Vertical",
+    lightshowModeSectorPing: "Ping Sector",
+    lightshowDropoutLabel: "Simulare telefoane offline",
+    lightshowHideHudBtn: "Ascunde HUD (H)",
+    lightshowShowHudBtn: "Arată HUD (H)",
+    lightshowCloseBtn: "Închide (ESC)",
+    lightshowErrorLastPattern: "Fiecare artist trebuie să păstreze cel puțin un pattern activ.",
     venueHeading: "1. Inspector Pachet Venue Costinești (Offline)",
     venueSubheading:
       "Poligoane de zonă, pini de siguranță Z-5 (deasupra ceții Z-3) și graful pietonal ponderat pentru trasee Dijkstra.",
@@ -180,11 +250,75 @@ export const OPS_COPY = {
     tabVenue: "Venue Bundle",
     tabSafety: "Food Safety",
     tabEscrow: "Escrow & Vision",
+    tabLightshow: "Light Show Studio",
     kpiZonesPois: "Zones / POIs",
     kpiSafetyPins: "Z-5 Safety Pins",
     kpiHaltedStalls: "Halted Stalls",
     kpiEscrowLocked: "Escrow Locked",
     kpiEscrowSettled: "Escrow Settled",
+    kpiLightshowPatterns: "Light Show Patterns",
+    lightshowHeading: "4. Light Show Studio & Crowd Location Matrix (Torch)",
+    lightshowSubheading:
+      "Author binary white/black torch cues, pixel letters, and GPS-mapped crowd shapes in front of the stage. On the web demo, phones simulate torch flashes on screen.",
+    lightshowPseBadge: "PSE Safe <= 2.5 Hz (<= 0.5 Hz Gentle Glow) · Zero saturated red",
+    lightshowArtistLabel: "Costinesti lineup artist (fixed 4 artists)",
+    lightshowLiveBadge: "LIVE NOW",
+    lightshowLibraryTitle: "Saved patterns for artist",
+    lightshowNewBtn: "+ New pattern",
+    lightshowDuplicateBtn: "Duplicate",
+    lightshowDeleteBtn: "Delete",
+    lightshowSetActiveBtn: "Set Active / Live",
+    lightshowActiveBadge: "ACTIVE LIVE",
+    lightshowStageFront: "▲ STAGE FRONT ▲",
+    lightshowStageLeft: "Stage Left (West)",
+    lightshowStageRight: "Stage Right (East)",
+    lightshowBackArena: "Back Arena",
+    lightshowBrushLabel: "Brush",
+    lightshowBrushToggle: "Toggle",
+    lightshowBrushPaint: "Light (Torch ON)",
+    lightshowBrushErase: "Clear (Torch OFF)",
+    lightshowInvertBtn: "Invert",
+    lightshowMirrorBtn: "Mirror",
+    lightshowFillBtn: "Fill all",
+    lightshowClearBtn: "Clear all",
+    lightshowGridLinesLabel: "Grid lines",
+    lightshowPlayBtn: "Play live",
+    lightshowPauseBtn: "Pause",
+    lightshowDeadPixelBtn: "Fullscreen Test (Dead-Pixel)",
+    lightshowGpsLabel: "Selected GPS sector",
+    lightshowGpsHint: "Hover or click any pixel in the matrix to inspect its relative GPS coordinates.",
+    lightshowTimelineTitle: "Animation timeline (frames)",
+    lightshowAddFrameBtn: "+ Frame",
+    lightshowDuplicateFrameBtn: "Dup F",
+    lightshowDeleteFrameBtn: "Del F",
+    lightshowSettingsTitle: "Parameters & Letters / Shapes Generator",
+    lightshowPatternNameLabel: "Pattern name",
+    lightshowGridPresetLabel: "Crowd grid preset (GPS sectors)",
+    lightshowHzLabel: "Flash frequency (Hz)",
+    lightshowGentleGlowLabel: "Gentle Glow mode (0.5 Hz cap)",
+    lightshowSaveBtn: "Save & Sync Live",
+    lightshowSavedToast: "Pattern saved and synced to the mobile screen simulator.",
+    lightshowTextTitle: "Letters / Text Generator (5×7 Font)",
+    lightshowTextPlaceholder: "e.g. NBN, WBT, ❤️",
+    lightshowApplyTextBtn: "Apply to frame",
+    lightshowMarqueeBtn: "Marquee Animation",
+    lightshowShapesTitle: "Spatial shape presets",
+    lightshowShapeTargetFrame: "Current frame",
+    lightshowShapeTargetAnim: "4F Animation",
+    lightshowDeadPixelTitle: "Fullscreen Diagnostic Panel · Pixel & Torch Test",
+    lightshowDeadPixelSub: "Inspect GPS sector uniformity and simulated offline phone dropouts (ESC to close).",
+    lightshowModePattern: "Live Pattern",
+    lightshowModeAllOn: "All ON (White)",
+    lightshowModeAllOff: "All OFF (Black)",
+    lightshowModeChecker: "Checkerboard",
+    lightshowModeScanH: "Horizontal Scan",
+    lightshowModeScanV: "Vertical Scan",
+    lightshowModeSectorPing: "Sector Ping",
+    lightshowDropoutLabel: "Simulated offline phones",
+    lightshowHideHudBtn: "Hide HUD (H)",
+    lightshowShowHudBtn: "Show HUD (H)",
+    lightshowCloseBtn: "Close (ESC)",
+    lightshowErrorLastPattern: "Each artist must keep at least one active pattern.",
     venueHeading: "1. Costinesti Venue Bundle Inspector (Offline)",
     venueSubheading:
       "Zone polygons, Z-5 safety pins (always above Z-3 fog), and weighted walk edges powering offline Dijkstra routing.",
@@ -790,7 +924,7 @@ export interface FoodSafetyStallAlert {
 export interface OpsAuditEntry {
   readonly id: string;
   readonly timestamp: string;
-  readonly category: "SAFETY" | "ESCROW";
+  readonly category: "SAFETY" | "ESCROW" | "LIGHTSHOW";
   readonly targetId: string;
   readonly action: string;
   readonly actorRole: OpsRole;
@@ -1206,6 +1340,7 @@ export interface OpsConsoleState {
   readonly venueBundle: OpsVenueBundle;
   readonly safetyAlerts: FoodSafetyStallAlert[];
   readonly escrowLedger: EscrowAuditEntry[];
+  readonly lightshowPatterns: ArtistLightshowPattern[];
   readonly auditLog: OpsAuditEntry[];
 }
 
@@ -1215,6 +1350,7 @@ export function createInitialOpsState(mode: WorkerMode = "sandbox"): OpsConsoleS
     venueBundle: OPS_VENUE_BUNDLE,
     safetyAlerts: createInitialSafetyAlerts(),
     escrowLedger: createInitialEscrowLedger(),
+    lightshowPatterns: createDefaultLightshowPatterns(),
     auditLog: [],
   };
 }
@@ -1848,6 +1984,232 @@ export function auditEscrowEntry(
     state: {
       ...state,
       escrowLedger: nextLedger,
+      auditLog: [auditEntry, ...state.auditLog],
+    },
+  };
+}
+
+/* -------------------------------------------------------------------------- */
+/* 5. Light Show Studio Pattern Mutations (PSE-Clamped & Role-Gated)          */
+/* -------------------------------------------------------------------------- */
+
+export function saveLightshowPattern(
+  state: OpsConsoleState,
+  options: {
+    readonly actorRole: AppRole | string | null | undefined;
+    readonly pattern: ArtistLightshowPattern;
+    readonly nowIso?: string;
+  },
+): OpsMutationResult<ArtistLightshowPattern> {
+  if (!canAccessOps(options.actorRole)) {
+    return {
+      ok: false,
+      status: 403,
+      errorCode: "FORBIDDEN_ROLE",
+      message: "Ops role (wbt_ops or admin) required to edit lightshow patterns.",
+    };
+  }
+  if (!isLightshowArtistId(options.pattern.artistId)) {
+    return {
+      ok: false,
+      status: 422,
+      errorCode: "UNKNOWN_ARTIST",
+      message: `Unknown lineup artist "${options.pattern.artistId}".`,
+    };
+  }
+
+  const timestamp = options.nowIso ?? new Date().toISOString();
+  const sanitized = sanitizePattern({
+    ...options.pattern,
+    updatedAt: timestamp,
+  });
+
+  const exists = state.lightshowPatterns.some((p) => p.id === sanitized.id);
+  const artistHasOtherActive = state.lightshowPatterns.some(
+    (p) => p.artistId === sanitized.artistId && p.id !== sanitized.id && p.isActive,
+  );
+  const effectiveActive = sanitized.isActive || !artistHasOtherActive;
+  const finalPattern: ArtistLightshowPattern = {
+    ...sanitized,
+    isActive: effectiveActive,
+  };
+
+  let nextPatterns: ArtistLightshowPattern[];
+  if (exists) {
+    nextPatterns = state.lightshowPatterns.map((p) => {
+      if (p.id === finalPattern.id) return finalPattern;
+      if (effectiveActive && p.artistId === finalPattern.artistId) {
+        return { ...p, isActive: false };
+      }
+      return p;
+    });
+  } else {
+    const base = effectiveActive
+      ? state.lightshowPatterns.map((p) =>
+          p.artistId === finalPattern.artistId ? { ...p, isActive: false } : p,
+        )
+      : [...state.lightshowPatterns];
+    nextPatterns = [...base, finalPattern];
+  }
+
+  const auditEntry: OpsAuditEntry = {
+    id: `audit-${Date.now()}-${state.auditLog.length + 1}`,
+    timestamp,
+    category: "LIGHTSHOW",
+    targetId: finalPattern.id,
+    action: "LIGHTSHOW_PATTERN_SAVED",
+    actorRole: options.actorRole,
+    detail: {
+      ro: `Pattern salvat: "${finalPattern.name}" (${finalPattern.artistId}, ${finalPattern.cols}x${finalPattern.rows}, ${finalPattern.hz} Hz, ${finalPattern.frames.length}F).`,
+      en: `Pattern saved: "${finalPattern.name}" (${finalPattern.artistId}, ${finalPattern.cols}x${finalPattern.rows}, ${finalPattern.hz} Hz, ${finalPattern.frames.length}F).`,
+    },
+  };
+
+  return {
+    ok: true,
+    item: finalPattern,
+    state: {
+      ...state,
+      lightshowPatterns: nextPatterns,
+      auditLog: [auditEntry, ...state.auditLog],
+    },
+  };
+}
+
+export function setActiveLightshowPattern(
+  state: OpsConsoleState,
+  options: {
+    readonly actorRole: AppRole | string | null | undefined;
+    readonly patternId: string;
+    readonly nowIso?: string;
+  },
+): OpsMutationResult<ArtistLightshowPattern> {
+  if (!canAccessOps(options.actorRole)) {
+    return {
+      ok: false,
+      status: 403,
+      errorCode: "FORBIDDEN_ROLE",
+      message: "Ops role (wbt_ops or admin) required to activate lightshow patterns.",
+    };
+  }
+
+  const target = state.lightshowPatterns.find((p) => p.id === options.patternId);
+  if (!target) {
+    return {
+      ok: false,
+      status: 404,
+      errorCode: "PATTERN_NOT_FOUND",
+      message: `Lightshow pattern "${options.patternId}" not found.`,
+    };
+  }
+
+  const timestamp = options.nowIso ?? new Date().toISOString();
+  const updated: ArtistLightshowPattern = {
+    ...target,
+    isActive: true,
+    updatedAt: timestamp,
+  };
+
+  const nextPatterns = state.lightshowPatterns.map((p) => {
+    if (p.id === updated.id) return updated;
+    if (p.artistId === updated.artistId) return { ...p, isActive: false };
+    return p;
+  });
+
+  const auditEntry: OpsAuditEntry = {
+    id: `audit-${Date.now()}-${state.auditLog.length + 1}`,
+    timestamp,
+    category: "LIGHTSHOW",
+    targetId: updated.id,
+    action: "LIGHTSHOW_PATTERN_ACTIVATED",
+    actorRole: options.actorRole,
+    detail: {
+      ro: `Pattern activat live: "${updated.name}" (${updated.artistId}).`,
+      en: `Pattern activated live: "${updated.name}" (${updated.artistId}).`,
+    },
+  };
+
+  return {
+    ok: true,
+    item: updated,
+    state: {
+      ...state,
+      lightshowPatterns: nextPatterns,
+      auditLog: [auditEntry, ...state.auditLog],
+    },
+  };
+}
+
+export function deleteLightshowPattern(
+  state: OpsConsoleState,
+  options: {
+    readonly actorRole: AppRole | string | null | undefined;
+    readonly patternId: string;
+    readonly nowIso?: string;
+  },
+): OpsMutationResult<ArtistLightshowPattern> {
+  if (!canAccessOps(options.actorRole)) {
+    return {
+      ok: false,
+      status: 403,
+      errorCode: "FORBIDDEN_ROLE",
+      message: "Ops role (wbt_ops or admin) required to delete lightshow patterns.",
+    };
+  }
+
+  const target = state.lightshowPatterns.find((p) => p.id === options.patternId);
+  if (!target) {
+    return {
+      ok: false,
+      status: 404,
+      errorCode: "PATTERN_NOT_FOUND",
+      message: `Lightshow pattern "${options.patternId}" not found.`,
+    };
+  }
+
+  const siblingCount = state.lightshowPatterns.filter((p) => p.artistId === target.artistId).length;
+  if (siblingCount <= 1) {
+    return {
+      ok: false,
+      status: 409,
+      errorCode: "LAST_PATTERN_FOR_ARTIST",
+      message: `Cannot delete the last remaining pattern for artist "${target.artistId}".`,
+    };
+  }
+
+  const timestamp = options.nowIso ?? new Date().toISOString();
+  const remaining = state.lightshowPatterns.filter((p) => p.id !== target.id);
+  const artistStillHasActive = remaining.some(
+    (p) => p.artistId === target.artistId && p.isActive,
+  );
+  let activatedFallback = false;
+  const nextPatterns = remaining.map((p) => {
+    if (!artistStillHasActive && !activatedFallback && p.artistId === target.artistId) {
+      activatedFallback = true;
+      return { ...p, isActive: true, updatedAt: timestamp };
+    }
+    return p;
+  });
+
+  const auditEntry: OpsAuditEntry = {
+    id: `audit-${Date.now()}-${state.auditLog.length + 1}`,
+    timestamp,
+    category: "LIGHTSHOW",
+    targetId: target.id,
+    action: "LIGHTSHOW_PATTERN_DELETED",
+    actorRole: options.actorRole,
+    detail: {
+      ro: `Pattern șters: "${target.name}" (${target.artistId}).`,
+      en: `Pattern deleted: "${target.name}" (${target.artistId}).`,
+    },
+  };
+
+  return {
+    ok: true,
+    item: target,
+    state: {
+      ...state,
+      lightshowPatterns: nextPatterns,
       auditLog: [auditEntry, ...state.auditLog],
     },
   };
