@@ -6,6 +6,8 @@ import { describe, it } from "node:test";
 
 import { GET as getOpsApi } from "../app/api/ops/route.ts";
 import { COSTINESTI_BUNDLE } from "../../../packages/shared/src/map/venueData.ts";
+import * as sharedLightshowPatterns from "../../../packages/shared/src/stage/lightshowPatterns.ts";
+import * as studioLightshowPatterns from "../src/lib/lightshowPatterns.ts";
 import { containsTurkishCedilla } from "../src/lib/i18n.ts";
 import {
   OPS_COPY,
@@ -19,12 +21,15 @@ import {
   computeShortestWalkRoute,
   confirmStallHalt,
   createInitialOpsState,
+  deleteLightshowPattern,
   filterVenueBundle,
   formatRonFromBani,
   getOpsCopy,
   getOpsSandboxStore,
   loadOpsConsoleState,
   resetOpsSandboxStore,
+  saveLightshowPattern,
+  setActiveLightshowPattern,
 } from "../src/lib/opsStore.ts";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -270,7 +275,9 @@ describe("Ops Console RO/EN parity & static invariants", () => {
     const ownedFiles = [
       join(STUDIO_ROOT, "app", "ops", "page.tsx"),
       join(STUDIO_ROOT, "src", "components", "OpsConsole.tsx"),
+      join(STUDIO_ROOT, "src", "components", "OpsLightshowPanel.tsx"),
       join(STUDIO_ROOT, "src", "lib", "opsStore.ts"),
+      join(STUDIO_ROOT, "src", "lib", "lightshowPatterns.ts"),
       join(STUDIO_ROOT, "tests", "opsConsole.test.ts"),
     ];
     const cedillaRe = /[\u015E\u015F\u0162\u0163]/;
@@ -286,8 +293,14 @@ describe("Ops Console RO/EN parity & static invariants", () => {
     assert.match(consoleSource, /ops-venue-panel/);
     assert.match(consoleSource, /ops-safety-panel/);
     assert.match(consoleSource, /ops-escrow-panel/);
+    assert.match(consoleSource, /OpsLightshowPanel/);
     assert.match(consoleSource, /confirm-halt-btn-/);
     assert.match(consoleSource, /clear-stall-btn-/);
+
+    const lightshowSource = readFileSync(join(STUDIO_ROOT, "src", "components", "OpsLightshowPanel.tsx"), "utf8");
+    assert.match(lightshowSource, /ops-lightshow-panel/);
+    assert.match(lightshowSource, /lightshow-pixel-grid/);
+    assert.match(lightshowSource, /lightshow-deadpixel-modal/);
 
     const pageSource = readFileSync(join(STUDIO_ROOT, "app", "ops", "page.tsx"), "utf8");
     assert.match(pageSource, /OpsConsole/);
@@ -385,5 +398,112 @@ describe("Ops Console RO/EN parity & static invariants", () => {
       new Request("http://localhost/api/ops", { headers: { "x-stagebuddy-role": "wbt_ops" } }),
     );
     assert.equal(allowed.status, 200);
+  });
+});
+
+describe("Ops Light Show Studio patterns & 1:1 shared parity", () => {
+  it("matches packages/shared lightshowPatterns 1:1", () => {
+    assert.equal(
+      studioLightshowPatterns.LIGHTSHOW_STORAGE_KEY,
+      sharedLightshowPatterns.LIGHTSHOW_STORAGE_KEY,
+    );
+    assert.equal(
+      studioLightshowPatterns.LIGHTSHOW_BROADCAST_CHANNEL,
+      sharedLightshowPatterns.LIGHTSHOW_BROADCAST_CHANNEL,
+    );
+    assert.deepEqual(
+      studioLightshowPatterns.LIGHTSHOW_ARTISTS,
+      sharedLightshowPatterns.LIGHTSHOW_ARTISTS,
+    );
+    assert.deepEqual(
+      studioLightshowPatterns.LIGHTSHOW_GRID_PRESETS,
+      sharedLightshowPatterns.LIGHTSHOW_GRID_PRESETS,
+    );
+    assert.deepEqual(
+      studioLightshowPatterns.rasterizeTextToCells("NBN", 24, 10),
+      sharedLightshowPatterns.rasterizeTextToCells("NBN", 24, 10),
+    );
+    assert.deepEqual(
+      studioLightshowPatterns.generateShapeCells("heart", 24, 10),
+      sharedLightshowPatterns.generateShapeCells("heart", 24, 10),
+    );
+    assert.deepEqual(
+      studioLightshowPatterns.sectorToGpsCoordinate("art-albert-nbn", 24, 10, 3, 12, "main"),
+      sharedLightshowPatterns.sectorToGpsCoordinate("art-albert-nbn", 24, 10, 3, 12, "main"),
+    );
+  });
+
+  it("enforces Ops role gates, PSE clamp, artist validation, and active-pattern switching", () => {
+    const initial = createInitialOpsState("sandbox");
+    const base = initial.lightshowPatterns[0]!;
+
+    const forbidden = saveLightshowPattern(initial, {
+      actorRole: "attendee",
+      pattern: { ...base, id: "pat-unauth" },
+    });
+    assert.equal(forbidden.ok, false);
+    if (!forbidden.ok) assert.equal(forbidden.status, 403);
+
+    const unknownArtist = saveLightshowPattern(initial, {
+      actorRole: "wbt_ops",
+      pattern: {
+        ...base,
+        id: "pat-bad-artist",
+        artistId: "art-unknown" as unknown as typeof base.artistId,
+      },
+    });
+    assert.equal(unknownArtist.ok, false);
+    if (!unknownArtist.ok) assert.equal(unknownArtist.status, 422);
+
+    const saved = saveLightshowPattern(initial, {
+      actorRole: "admin",
+      pattern: {
+        ...base,
+        id: "pat-nbn-custom",
+        name: "Custom Drop",
+        hz: 12,
+        gentleGlow: false,
+        isActive: true,
+      },
+    });
+    assert.equal(saved.ok, true);
+    if (saved.ok) {
+      assert.equal(saved.item.hz, 2.5);
+      assert.equal(saved.item.isActive, true);
+      assert.equal(saved.state.auditLog[0]?.category, "LIGHTSHOW");
+
+      const deactivatedPrev = saved.state.lightshowPatterns.find((p) => p.id === base.id);
+      assert.equal(deactivatedPrev?.isActive, false);
+
+      const reactivated = setActiveLightshowPattern(saved.state, {
+        actorRole: "wbt_ops",
+        patternId: base.id,
+      });
+      assert.equal(reactivated.ok, true);
+      if (reactivated.ok) {
+        const afterCustom = reactivated.state.lightshowPatterns.find(
+          (p) => p.id === "pat-nbn-custom",
+        );
+        assert.equal(afterCustom?.isActive, false);
+
+        const deleted = deleteLightshowPattern(reactivated.state, {
+          actorRole: "wbt_ops",
+          patternId: "pat-nbn-custom",
+        });
+        assert.equal(deleted.ok, true);
+      }
+    }
+
+    // Cannot delete the last remaining pattern for an artist (MGK has 1 seeded pattern)
+    const mgkPattern = initial.lightshowPatterns.find((p) => p.artistId === "art-mgk")!;
+    const lastDelete = deleteLightshowPattern(initial, {
+      actorRole: "wbt_ops",
+      patternId: mgkPattern.id,
+    });
+    assert.equal(lastDelete.ok, false);
+    if (!lastDelete.ok) {
+      assert.equal(lastDelete.status, 409);
+      assert.equal(lastDelete.errorCode, "LAST_PATTERN_FOR_ARTIST");
+    }
   });
 });

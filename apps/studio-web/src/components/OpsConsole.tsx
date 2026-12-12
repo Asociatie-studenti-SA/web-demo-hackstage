@@ -1,8 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { resolveI18nText } from "../lib/i18n.ts";
+import {
+  loadLightshowPatternsFromStorage,
+  saveLightshowPatternsToStorage,
+  type ArtistLightshowPattern,
+} from "../lib/lightshowPatterns.ts";
 import {
   auditEscrowEntry,
   canAccessOps,
@@ -13,10 +18,13 @@ import {
   computeShortestWalkRoute,
   confirmStallHalt,
   createInitialOpsState,
+  deleteLightshowPattern,
   filterVenueBundle,
   formatRonFromBani,
   getOpsCopy,
   POI_CATEGORIES,
+  saveLightshowPattern,
+  setActiveLightshowPattern,
   type EscrowAuditDecision,
   type EscrowAuditEntry,
   type FoodSafetyStallAlert,
@@ -26,6 +34,7 @@ import {
 } from "../lib/opsStore.ts";
 import { getThemeTokens, themeTokensToCssVars } from "../lib/tokens.ts";
 import type { AppRole } from "../lib/types.ts";
+import { OpsLightshowPanel } from "./OpsLightshowPanel.tsx";
 import { useStudioPreferences } from "./StudioPreferencesContext.tsx";
 
 export interface OpsConsoleProps {
@@ -35,7 +44,7 @@ export interface OpsConsoleProps {
   readonly roleSwitcherEnabled?: boolean;
 }
 
-type OpsTab = "all" | "venue" | "safety" | "escrow";
+type OpsTab = "all" | "venue" | "safety" | "escrow" | "lightshow";
 type EscrowFilter = "all" | "hold" | "blocked" | "settled";
 
 function toSvgPoint(lat: number, lng: number): { readonly x: number; readonly y: number } {
@@ -132,6 +141,11 @@ export function OpsConsole({
   const cssVars = useMemo(() => themeTokensToCssVars(themeMode), [themeMode]);
   const isAuthorized = canAccessOps(actorRole);
 
+  useEffect(() => {
+    const stored = loadLightshowPatternsFromStorage();
+    setOpsState((prev) => ({ ...prev, lightshowPatterns: stored }));
+  }, []);
+
   const filteredVenue = useMemo(
     () =>
       filterVenueBundle(opsState.venueBundle, {
@@ -191,10 +205,48 @@ export function OpsConsole({
   );
 
   const handleResetSandbox = () => {
-    setOpsState(createInitialOpsState(opsState.mode));
+    const fresh = createInitialOpsState(opsState.mode);
+    setOpsState(fresh);
+    saveLightshowPatternsToStorage(fresh.lightshowPatterns);
     setPendingConfirmStallId(null);
     setSafetyFeedback(null);
     setEscrowError(null);
+  };
+
+  const handleSaveLightshowPattern = (pattern: ArtistLightshowPattern) => {
+    const result = saveLightshowPattern(opsState, { actorRole, pattern });
+    if (!result.ok) {
+      return { ok: false, message: result.message };
+    }
+    setOpsState(result.state);
+    saveLightshowPatternsToStorage(result.state.lightshowPatterns);
+    return { ok: true };
+  };
+
+  const handleActivateLightshowPattern = (patternId: string) => {
+    const result = setActiveLightshowPattern(opsState, { actorRole, patternId });
+    if (!result.ok) {
+      return { ok: false, message: result.message };
+    }
+    setOpsState(result.state);
+    saveLightshowPatternsToStorage(result.state.lightshowPatterns);
+    return { ok: true };
+  };
+
+  const handleDeleteLightshowPattern = (patternId: string) => {
+    const result = deleteLightshowPattern(opsState, { actorRole, patternId });
+    if (!result.ok) {
+      return {
+        ok: false,
+        message:
+          result.errorCode === "LAST_PATTERN_FOR_ARTIST"
+            ? copy.lightshowErrorLastPattern
+            : result.message,
+      };
+    }
+    setOpsState(result.state);
+    saveLightshowPatternsToStorage(result.state.lightshowPatterns);
+    return { ok: true };
   };
 
   const handleConfirmHalt = (stallId: string) => {
@@ -281,6 +333,7 @@ export function OpsConsole({
   const showVenue = activeTab === "all" || activeTab === "venue";
   const showSafety = activeTab === "all" || activeTab === "safety";
   const showEscrow = activeTab === "all" || activeTab === "escrow";
+  const showLightshow = activeTab === "all" || activeTab === "lightshow";
 
   return (
     <div
@@ -490,6 +543,7 @@ export function OpsConsole({
                   {(
                     [
                       ["all", copy.tabAll],
+                      ["lightshow", copy.tabLightshow],
                       ["venue", copy.tabVenue],
                       ["safety", copy.tabSafety],
                       ["escrow", copy.tabEscrow],
@@ -537,6 +591,10 @@ export function OpsConsole({
                   {
                     label: copy.kpiEscrowSettled,
                     value: formatRonFromBani(escrowSummary.totalSettledBani, locale),
+                  },
+                  {
+                    label: copy.kpiLightshowPatterns,
+                    value: `${opsState.lightshowPatterns.length} / 4`,
                   },
                 ].map((kpi) => (
                   <div
@@ -1636,6 +1694,19 @@ export function OpsConsole({
                   })}
                 </div>
               </section>
+            ) : null}
+
+            {/* PANEL 4: LIGHT SHOW STUDIO */}
+            {showLightshow ? (
+              <OpsLightshowPanel
+                patterns={opsState.lightshowPatterns}
+                actorRole={actorRole}
+                locale={locale}
+                copy={copy}
+                onSavePattern={handleSaveLightshowPattern}
+                onActivatePattern={handleActivateLightshowPattern}
+                onDeletePattern={handleDeleteLightshowPattern}
+              />
             ) : null}
 
             {/* Session Audit Log */}

@@ -31,12 +31,15 @@ export interface StageCopy {
   readonly lightshowChip: string;
   readonly lightshowSafety: string;
   readonly gentleGlow: string;
+  readonly patternSectorLabel: string;
+  readonly patternFrameLabel: string;
+  readonly patternSyncedBadge: string;
   readonly startLabel: string;
   readonly endLabel: string;
 }
 
 const RO: StageCopy = {
-  title: "Pe scenă",
+  title: "Stage",
   settingsA11y: "Setări",
   notificationsA11y: "Notificări",
   liveNow: "LIVE NOW",
@@ -63,6 +66,9 @@ const RO: StageCopy = {
   lightshowChip: "✦ Light show",
   lightshowSafety: "Fără roșu saturat ≤ 2,5 Hz",
   gentleGlow: "Gentle Glow",
+  patternSectorLabel: "Sector",
+  patternFrameLabel: "Cadru",
+  patternSyncedBadge: "Sync Ops",
   startLabel: "Start",
   endLabel: "Final"
 };
@@ -95,6 +101,9 @@ const EN: StageCopy = {
   lightshowChip: "✦ Light show",
   lightshowSafety: "No saturated red ≤ 2.5 Hz",
   gentleGlow: "Gentle glow",
+  patternSectorLabel: "Sector",
+  patternFrameLabel: "Frame",
+  patternSyncedBadge: "Ops Sync",
   startLabel: "Start",
   endLabel: "End"
 };

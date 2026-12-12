@@ -10,4 +10,5 @@
 export * from "./catalog.ts";
 export * from "./sentiment.ts";
 export * from "./lightshow.ts";
+export * from "./lightshowPatterns.ts";
 export * from "./weather.ts";

@@ -23,7 +23,10 @@ import {
   MAX_FLASH_HZ,
   SAFE_MOSAIC_ORDER,
   clampFlashHz,
+  evaluatePatternAtTime,
+  findDefaultLitSector,
   prepareLightshowCue,
+  resolveActiveArtistPattern,
   resolveClockOffset,
   resolveLightshowMode
 } from "../src/features/stage/lightshow.ts";
@@ -374,6 +377,26 @@ test("sandbox store pre-seeds the LIVE showcase artist past quorum", () => {
   const lineup = store.getLineup();
   assert.equal(lineup[0].artistName, "ALEX VELEA");
   assert.ok(store.getTopTracks().length >= 3);
+});
+
+test("Romanian Stage screen title is 'Stage' while English remains 'On stage'", () => {
+  assert.equal(STAGE_COPY.ro.title, "Stage");
+  assert.equal(getStageCopy("ro").title, "Stage");
+  assert.equal(STAGE_COPY.en.title, "On stage");
+});
+
+test("resolveActiveArtistPattern returns PSE-safe synced pattern for the LIVE artist", () => {
+  const pattern = resolveActiveArtistPattern("art-albert-nbn");
+  assert.equal(pattern.artistId, "art-albert-nbn");
+  assert.equal(pattern.isActive, true);
+  assert.ok(pattern.hz > 0 && pattern.hz <= MAX_FLASH_HZ);
+
+  const sector = findDefaultLitSector(pattern);
+  const normalSample = evaluatePatternAtTime(pattern, 0, sector.row, sector.col, false);
+  assert.ok(normalSample.effectiveHz <= MAX_FLASH_HZ);
+
+  const gentleSample = evaluatePatternAtTime(pattern, 0, sector.row, sector.col, true);
+  assert.ok(gentleSample.effectiveHz <= GENTLE_GLOW_MAX_HZ);
 });
 
 test("sandbox vote casting respects the ticket and cooldown guards", () => {

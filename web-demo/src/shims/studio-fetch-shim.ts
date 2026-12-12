@@ -12,10 +12,14 @@ import {
   clearHaltedStall,
   confirmStallHalt,
   createInitialOpsState,
+  deleteLightshowPattern,
   loadOpsConsoleState,
+  saveLightshowPattern,
+  setActiveLightshowPattern,
   setOpsSandboxStore,
   getOpsSandboxStore,
 } from "../../../apps/studio-web/src/lib/opsStore.ts";
+import type { ArtistLightshowPattern } from "../../../apps/studio-web/src/lib/lightshowPatterns.ts";
 import { SWIPE_DIRECTIONS, type SwipeDirection } from "../../../apps/studio-web/src/lib/types.ts";
 
 let installed = false;
@@ -195,6 +199,36 @@ export function installStudioFetchShim(): void {
             entryId: String(body.entryId ?? ""),
             actorRole,
             decision: String(body.decision ?? "ELIBERAT") as "T24_OK" | "T48_OK" | "T72_VERIFIED" | "ELIBERAT" | "BLOCKED_COMPETITOR" | "DISPUTED_TAG_REMOVED",
+          });
+          if (!res.ok) return jsonResponse({ error: res.errorCode, message: res.message }, res.status);
+          setOpsSandboxStore(res.state);
+          return jsonResponse(res, 200);
+        }
+        if (body.action === "save_lightshow_pattern") {
+          if (!body.pattern || typeof body.pattern !== "object") {
+            return jsonResponse({ error: "INVALID_PATTERN", message: "pattern payload is required." }, 400);
+          }
+          const res = saveLightshowPattern(current, {
+            actorRole,
+            pattern: body.pattern as ArtistLightshowPattern,
+          });
+          if (!res.ok) return jsonResponse({ error: res.errorCode, message: res.message }, res.status);
+          setOpsSandboxStore(res.state);
+          return jsonResponse(res, 200);
+        }
+        if (body.action === "activate_lightshow_pattern") {
+          const res = setActiveLightshowPattern(current, {
+            actorRole,
+            patternId: String(body.patternId ?? ""),
+          });
+          if (!res.ok) return jsonResponse({ error: res.errorCode, message: res.message }, res.status);
+          setOpsSandboxStore(res.state);
+          return jsonResponse(res, 200);
+        }
+        if (body.action === "delete_lightshow_pattern") {
+          const res = deleteLightshowPattern(current, {
+            actorRole,
+            patternId: String(body.patternId ?? ""),
           });
           if (!res.ok) return jsonResponse({ error: res.errorCode, message: res.message }, res.status);
           setOpsSandboxStore(res.state);
