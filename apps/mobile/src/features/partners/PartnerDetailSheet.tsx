@@ -1,5 +1,6 @@
 import React, { useMemo } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
 import type {
@@ -87,6 +88,20 @@ export function PartnerDetailSheet({
           alignItems: "center",
           justifyContent: "space-between",
           gap: 10,
+        },
+        headerLogoPlate: {
+          width: 40,
+          height: 40,
+          borderRadius: 10,
+          borderWidth: palette.borderWidth,
+          padding: 4,
+          alignItems: "center",
+          justifyContent: "center",
+          overflow: "hidden",
+        },
+        headerLogo: {
+          width: 32,
+          height: 32,
         },
         headerInfo: {
           flex: 1,
@@ -336,6 +351,25 @@ export function PartnerDetailSheet({
           <View style={styles.handle} />
 
           <View style={styles.headerRow}>
+            {campaign.logo_url ? (
+              <View
+                style={[
+                  styles.headerLogoPlate,
+                  {
+                    backgroundColor: palette.sponsorPlates[campaign.logo_plate_variant].bg,
+                    borderColor: palette.sponsorPlates[campaign.logo_plate_variant].border,
+                  },
+                ]}
+              >
+                <Image
+                  source={{ uri: campaign.logo_url }}
+                  recyclingKey={campaign.id}
+                  contentFit="contain"
+                  accessibilityLabel={campaign.brand_name}
+                  style={styles.headerLogo}
+                />
+              </View>
+            ) : null}
             <View style={styles.headerInfo}>
               <Text style={styles.headerTitle} numberOfLines={1}>
                 {campaign.brand_name} · {formatPlatformDisplayName(campaign.platform, locale)}

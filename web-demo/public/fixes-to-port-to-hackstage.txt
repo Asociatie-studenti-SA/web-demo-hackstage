@@ -4,7 +4,7 @@ STAGEBUDDY — LISTA FIXURILOR DE PORTAT ULTERIOR IN REPO-UL ORIGINAL HACKSTAGE
 Repo Demo        : https://github.com/Asociatie-studenti-SA/web-demo-hackstage
 Repo Original    : https://github.com/Asociatie-studenti-SA/HackStage (neatins)
 Data             : 2026-12-12
-Teste verificate : check-invariants OK (6/6), Node 684/684 pass, Python 92/92 pass
+Teste verificate : check-invariants OK (6/6), Node 686/686 pass, Python 92/92 pass
 
 Acest fișier documentează toate modificările aplicate în `web-demo-hackstage`
 (exclusiv în acest repo), astfel încât să poată fi aplicate curat și în
@@ -192,6 +192,64 @@ Ce s-a făcut:
     violet, coral, cyan sau alte culori), simulând blitz-ul real al telefonului.
   - Modul standard pulsează binar negru ↔ alb (`<= 2.5 Hz`); butonul integrat
     `Gentle Glow` (alb-negru) comută pe tranziție lină alb-negru (`<= 0.5 Hz`).
+
+--------------------------------------------------------------------------------
+FIX 9: LOGOURI REALE DE FIRMĂ ÎN CASETELE DE ANUNȚ DIN "COLABORĂRI"
+--------------------------------------------------------------------------------
+Fișiere modificate / adăugate:
+  - `apps/mobile/src/features/partners/sandboxApi.ts`
+  - `apps/mobile/src/features/partners/PartnerOfferCard.tsx`
+  - `apps/mobile/src/features/partners/PartnerDetailSheet.tsx`
+  - `web-demo/public/brands/{coca-cola.png,fanta.png,bt.png,emag.png,lidl.png,ursus.png,stagebuddy.svg}`
+
+Ce era stricat înainte:
+  - `sandboxApi.ts` trimitea către URL-uri neexistente `https://cdn.stagebuddy.ro/brands/*.webp`,
+    iar `PartnerOfferCard.tsx` randa monograma text dedesubtul imaginii.
+
+Ce s-a reparat:
+  - Salvat logourile reale oficiale ale brandurilor local în `web-demo/public/brands/`
+    (plus emblemă SVG dedicată `StageBuddy`) și actualizat `logo_url`.
+  - În `PartnerOfferCard.tsx`, când există `logo_url` se afișează doar logo-ul curat
+    (fără monogramă dublată dedesubt); logo-ul apare acum și în header-ul din
+    `PartnerDetailSheet.tsx`.
+
+--------------------------------------------------------------------------------
+FIX 10: GHIDARE AUTOMATĂ CĂTRE CEL MAI APROPIAT PUNCT ÎN "STORM MODE"
+--------------------------------------------------------------------------------
+Fișiere modificate:
+  - `apps/mobile/src/features/map/routing.ts`
+  - `apps/mobile/app/(tabs)/map.tsx`
+  - `apps/mobile/tests/map-screen.test.ts`
+
+Ce s-a făcut:
+  - Adăugat `findNearestStormPoint()` în `routing.ts`, care calculează prin Dijkstra
+    cel mai apropiat punct activ de adăpost/evacuare (`Medical` / `Ieșire`).
+  - La activarea `Storm Mode: ON` din `Hartă`, aplicația resetează filtrele,
+    selectează automat cel mai apropiat punct de siguranță (`Medical`, `240 m · 3 min`),
+    centrează harta pe el, evidențiază traseul punctat în galben/amber și afișează
+    destinația + distanța în bannerul de furtună.
+
+--------------------------------------------------------------------------------
+FIX 11: FIX CONTRAST DARK MODE (`Night OLED` / `Sunlight Mode`) PE "HARTĂ"
+--------------------------------------------------------------------------------
+Fișiere modificate:
+  - `apps/mobile/src/features/map/tokensAdapter.ts`
+  - `apps/mobile/app/(tabs)/map.tsx`
+  - `apps/mobile/tests/map-screen.test.ts`
+
+Ce era stricat înainte:
+  - În `tokensAdapter.ts`, `safetyHalo` prelua `tokens.bg.canvas` (`#090B0E` pe
+    `Night OLED`, `#000000` pe `Sunlight Mode`), iar `map.tsx` îl refolosea ca
+    culoare de text pe pini (`Info`, `Apă`), badge-uri și butoane (`text negru pe casetă închisă`).
+  - `stormBannerText` și `shareButtonLocked` deveneau ilizibile pe temele dark.
+
+Ce s-a reparat:
+  - Fixat `safetyHalo` la alb pur (`THEMES.light_plum.bg.canvas`) pe toate temele,
+    adăugate `pinInk` (`#FFFFFF`), `darkInk` (`#111827`), `accentText` (`orchidText`)
+    și `controlInputBorder` (`border.input`).
+  - Adăugat `pinTextColor()` pentru contrast ridicat pe orice pin (inclusiv pini
+    galbeni/verzi/portocalii pe Dark Mode) și contrast curat pe `stormBanner`,
+    `shareButtonLocked`, `traseuSummary` și `friendsButton`.
 
 --------------------------------------------------------------------------------
 CUM SE PORTĂ ÎNAPOI ÎN REPO-UL `HackStage`
