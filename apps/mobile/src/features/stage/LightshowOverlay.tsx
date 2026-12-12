@@ -163,14 +163,15 @@ export function LightshowOverlay({
 
   return (
     <Modal visible={cue !== null} animationType="fade" onRequestClose={onClose}>
-      <Pressable
-        style={[styles.fill, { backgroundColor: blitz.off }]}
-        onPress={onClose}
-        accessibilityRole="button"
-      >
-        <Animated.View style={[StyleSheet.absoluteFill, flashStyle]} pointerEvents="none" />
+      <View style={[styles.fill, { backgroundColor: blitz.off }]}>
         <Pressable
-          onPress={(event) => event?.stopPropagation?.()}
+          accessibilityRole="button"
+          accessibilityLabel={copy.lightshowChip}
+          style={StyleSheet.absoluteFill}
+          onPress={onClose}
+        />
+        <Animated.View style={[StyleSheet.absoluteFill, flashStyle]} pointerEvents="none" />
+        <View
           style={[
             styles.hudCard,
             {
@@ -281,8 +282,8 @@ export function LightshowOverlay({
           <Text style={[styles.captionText, { color: blitz.on }]}>
             {copy.lightshowSafety}
           </Text>
-        </Pressable>
-      </Pressable>
+        </View>
+      </View>
     </Modal>
   );
 }

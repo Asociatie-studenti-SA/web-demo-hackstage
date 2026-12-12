@@ -280,7 +280,7 @@ FIX 13: PR #1 (`feat/ops-lightshow-patterns`) — TITLU "STAGE" + OPS LIGHT SHOW
 Fișiere modificate / adăugate:
   - `packages/shared/src/stage/{lightshowPatterns.ts,index.ts}` (`evaluatePatternAtTime`, `LIGHTSHOW_ARTISTS`, clamp PSE `<= 2.5 Hz` / `<= 0.5 Hz` Gentle Glow)
   - `apps/studio-web/src/components/OpsLightshowPanel.tsx`, `OpsConsole.tsx`, `app/api/ops/route.ts`, `src/lib/{opsStore.ts,lightshowPatterns.ts}`, `web-demo/src/shims/studio-fetch-shim.ts`
-  - `apps/mobile/src/features/stage/{i18n.ts,lightshow.ts,StageScreen.tsx,LightshowOverlay.tsx,sandboxApi.ts}`
+  - `apps/mobile/src/features/stage/{i18n.ts,lightshow.ts,StageScreen.tsx,LightshowOverlay.tsx,LiveHero.tsx,sandboxApi.ts}`
   - `apps/mobile/tests/stage-screen.test.ts`, `apps/studio-web/tests/opsConsole.test.ts`, `packages/shared/test/stage.test.ts`
 
 Ce aduce PR #1 + ce s-a reparat la integrarea pe `main`:
@@ -289,6 +289,7 @@ Ce aduce PR #1 + ce s-a reparat la integrarea pe `main`:
   - Fix 13b (`StageScreen.tsx`): apel imediat `syncFromStorage()` în `useEffect([liveSet.artist.id])` ca schimbarea artistului din `Urmează:` să încarce instant patternul său activ, fără a aștepta un nou eveniment de storage.
   - Fix 13c (`LightshowOverlay.tsx`): înlocuit accentele mov (`orchidStart`/`orchidEnd`) de pe butonul și selectorul `Sector` cu alb/negru pur (`blitz.on`/`blitz.off`), respectând simularea strict alb-negru de blitz.
   - Fix 13d (`opsStore.ts`): uniformizat badge-ul live din `Light Show Studio` (`"LIVE NOW"` în loc de `"LIVE ACUM"`).
+  - Fix 13e (`LiveHero.tsx`, `LightshowOverlay.tsx`): eliminat `<Pressable>` imbricat (`<button>` în `<button>`) atât între cardul artistului și butonul `✦ Light show`, cât și între fundalul de închidere și controalele `Gentle Glow` / `Sector` din overlay, ca `✦ Light show` să se deschidă instant la tap pe web/mobile preview.
 
 --------------------------------------------------------------------------------
 CUM SE PORTĂ ÎNAPOI ÎN REPO-UL `HackStage`

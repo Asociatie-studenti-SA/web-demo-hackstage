@@ -46,38 +46,40 @@ export function LiveHero({
 
   return (
     <View style={[styles.card, { backgroundColor: tokens.brand.plum }]}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={copy.openArtistA11y}
-        onPress={onOpenArtist}
-        style={styles.heroBody}
-      >
-        <View style={styles.topRow}>
-          <Text style={[styles.stageLabel, { color: inks.onDarkMuted }]}>
-            {`${stageName} · ${set.startLabel}–${set.endLabel}`}
-          </Text>
-          <View style={styles.liveTag}>
-            <LiveDotIcon color={isLive ? tokens.accent.coral : tokens.accent.gold} />
-            <Text style={[styles.liveTagText, { color: inks.onDarkSurface }]}>
-              {isLive ? copy.liveNow : copy.scheduledBadge}
+      <View style={styles.heroBody}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={copy.openArtistA11y}
+          onPress={onOpenArtist}
+          style={styles.heroHeaderPress}
+        >
+          <View style={styles.topRow}>
+            <Text style={[styles.stageLabel, { color: inks.onDarkMuted }]}>
+              {`${stageName} · ${set.startLabel}–${set.endLabel}`}
             </Text>
-          </View>
-        </View>
-
-        <View style={styles.artistRow}>
-          <Text style={[styles.artistName, { color: inks.onDarkSurface }]}>{set.artist.name}</Text>
-          {set.artist.cutoutUrl ? (
-            <View style={[styles.cutoutWrap, { borderColor: inks.chipBorder }]}>
-              <Image
-                source={{ uri: set.artist.cutoutUrl }}
-                style={styles.cutout}
-                contentFit="cover"
-                recyclingKey={set.artist.id}
-                accessibilityIgnoresInvertColors
-              />
+            <View style={styles.liveTag}>
+              <LiveDotIcon color={isLive ? tokens.accent.coral : tokens.accent.gold} />
+              <Text style={[styles.liveTagText, { color: inks.onDarkSurface }]}>
+                {isLive ? copy.liveNow : copy.scheduledBadge}
+              </Text>
             </View>
-          ) : null}
-        </View>
+          </View>
+
+          <View style={styles.artistRow}>
+            <Text style={[styles.artistName, { color: inks.onDarkSurface }]}>{set.artist.name}</Text>
+            {set.artist.cutoutUrl ? (
+              <View style={[styles.cutoutWrap, { borderColor: inks.chipBorder }]}>
+                <Image
+                  source={{ uri: set.artist.cutoutUrl }}
+                  style={styles.cutout}
+                  contentFit="cover"
+                  recyclingKey={set.artist.id}
+                  accessibilityIgnoresInvertColors
+                />
+              </View>
+            ) : null}
+          </View>
+        </Pressable>
 
         <View style={styles.chipGrid}>
           {set.chips.map((chip) =>
@@ -86,7 +88,10 @@ export function LiveHero({
                 key={chip.kind}
                 accessibilityRole="button"
                 accessibilityLabel={chipLabel(chip, locale)}
-                onPress={onPressLightshow}
+                onPress={(event) => {
+                  event?.stopPropagation?.();
+                  onPressLightshow();
+                }}
                 style={[
                   styles.chip,
                   { backgroundColor: inks.chipFill, borderColor: inks.chipBorder }
@@ -133,7 +138,7 @@ export function LiveHero({
             </Text>
           </View>
         </View>
-      </Pressable>
+      </View>
 
       {isLive ? (
         <SentimentBar
@@ -166,6 +171,9 @@ const styles = StyleSheet.create({
     gap: 16
   },
   heroBody: {
+    gap: 14
+  },
+  heroHeaderPress: {
     gap: 14
   },
   topRow: {
