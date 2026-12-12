@@ -33,7 +33,38 @@ registerExpoRouterRegistry({
   },
 });
 
+const APP_STATE_KEY = "stagebuddy_app_state_v1";
+const DEMO_ROLE_SESSION_KEY = "stagebuddy_demo_role";
+
+/**
+ * Every new demo visit starts as a plain visitor (attendee). A role picked in the
+ * portal (e.g. wbt_ops for the KDS) lives only for this browser tab session, so a
+ * stale ops/admin role saved in localStorage never bypasses the Fog-of-War by default.
+ */
+function resetStaleDemoRole(): void {
+  try {
+    if (window.sessionStorage.getItem(DEMO_ROLE_SESSION_KEY)) return;
+    const raw = window.localStorage.getItem(APP_STATE_KEY);
+    if (!raw) return;
+    const existing = JSON.parse(raw) as Record<string, unknown>;
+    const claims = existing.ticketClaims as Record<string, unknown> | undefined;
+    if (!claims || claims.app_role === "attendee") return;
+    existing.ticketClaims = {
+      ...claims,
+      ticket_id: null,
+      ticket_tier: null,
+      is_adult_18_plus: false,
+      age_tier: "MINOR_OR_UNVERIFIED",
+      app_role: "attendee",
+    };
+    window.localStorage.setItem(APP_STATE_KEY, JSON.stringify(existing));
+  } catch {
+    // Ignore storage errors
+  }
+}
+
 if (typeof window !== "undefined") {
+  resetStaleDemoRole();
   window.addEventListener("message", (event: MessageEvent) => {
     const data = event.data as {
       readonly type?: string;
@@ -42,7 +73,8 @@ if (typeof window !== "undefined") {
     } | null;
     if (data?.type === "stagebuddy:set-demo-role" && typeof data.role === "string") {
       try {
-        const key = "stagebuddy_app_state_v1";
+        const key = APP_STATE_KEY;
+        window.sessionStorage.setItem(DEMO_ROLE_SESSION_KEY, data.role);
         const existing = JSON.parse(window.localStorage.getItem(key) ?? "{}") as Record<string, unknown>;
         const prevClaims = (existing.ticketClaims as Record<string, unknown> | undefined) ?? {};
         existing.ticketClaims = {

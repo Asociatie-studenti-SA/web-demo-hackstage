@@ -590,3 +590,15 @@ test("map screen renders WaypointPinMarker and WaypointGlyph instead of text-box
   assert.doesNotMatch(source, /styles\.venuePin/);
   assert.doesNotMatch(source, /styles\.safetyPin/);
 });
+
+test("Fog is dark and textured; only manual bottom-left walk arrows remain (no simulated route walk)", () => {
+  assert.ok(FOG_VISUAL_CONSTANTS.unexploredOpacity >= 0.95);
+  const colors = getMapLayerColors("light_plum");
+  assert.ok(colors.fogWisp && colors.fogShade);
+  const source = readScreen();
+  assert.match(source, /id="fogTexture"/);
+  assert.match(source, /fill="url\(#fogTexture\)"/);
+  assert.doesNotMatch(source, /walkingRoute|walkAlongRouteButton|walkControlsLabel/);
+  assert.match(source, /styles\.walkDpad/);
+  assert.doesNotMatch(source, /leftWalkRail/);
+});

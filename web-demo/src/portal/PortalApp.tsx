@@ -47,7 +47,14 @@ export function PortalApp(): React.ReactElement {
   const [surface, setSurface] = useState<PortalSurface>(() => readInitialSurface());
   const [device, setDevice] = useState<DevicePreset>("iphone");
   const [mobileRoute, setMobileRoute] = useState<string>("/");
-  const [kdsRoleActive, setKdsRoleActive] = useState(false);
+  // Mirrors the mobile host: visitor by default, a picked role lasts for this tab session.
+  const [kdsRoleActive, setKdsRoleActive] = useState(() => {
+    try {
+      return window.sessionStorage.getItem("stagebuddy_demo_role") === "wbt_ops";
+    } catch {
+      return false;
+    }
+  });
   const [fitScaleEnabled, setFitScaleEnabled] = useState(true);
   const [viewportDims, setViewportDims] = useState(() =>
     typeof window !== "undefined"

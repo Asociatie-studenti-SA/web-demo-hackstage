@@ -93,4 +93,8 @@ export function Stop(props: SvgCommonProps): React.ReactElement {
   return <stop {...(props as React.SVGProps<SVGStopElement>)} />;
 }
 
+export function Pattern({ children, ...rest }: SvgCommonProps): React.ReactElement {
+  return <pattern {...(rest as React.SVGProps<SVGPatternElement>)}>{children}</pattern>;
+}
+
 export default Svg;

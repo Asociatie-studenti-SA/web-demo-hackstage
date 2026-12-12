@@ -26,9 +26,6 @@ export interface MapCopy {
   medicalEmergencyBanner: string;
   finishEmergencyButton: string;
   stormFogClearedBanner: string;
-  walkControlsLabel: string;
-  walkAlongRouteButton: string;
-  stopWalkButton: string;
   resetFogButton: string;
 }
 
@@ -67,9 +64,6 @@ export const MAP_I18N: Record<Locale, MapCopy> = {
     medicalEmergencyBanner: "URGENȚĂ MEDICALĂ: Ceață dezactivată temporar · Rută spre punctul Medical",
     finishEmergencyButton: "Am ajuns · Încheie urgența",
     stormFogClearedBanner: "ALERTĂ FURTUNĂ: Ceață dezactivată temporar · Mergi spre adăpost!",
-    walkControlsLabel: "Plimbare",
-    walkAlongRouteButton: "Simulează mers",
-    stopWalkButton: "Oprește mers",
     resetFogButton: "Resetează ceața",
   },
   en: {
@@ -102,9 +96,6 @@ export const MAP_I18N: Record<Locale, MapCopy> = {
     medicalEmergencyBanner: "MEDICAL EMERGENCY: Fog temporarily lifted · Routing to nearest Medical",
     finishEmergencyButton: "Arrived · End emergency",
     stormFogClearedBanner: "STORM MODE: Fog temporarily lifted · Head to shelter!",
-    walkControlsLabel: "Walk",
-    walkAlongRouteButton: "Walk route",
-    stopWalkButton: "Stop walk",
     resetFogButton: "Reset fog",
   },
 };
