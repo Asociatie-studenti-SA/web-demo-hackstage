@@ -4,6 +4,7 @@ import react from "@vitejs/plugin-react";
 
 const rootDir = import.meta.dirname;
 const repoRoot = resolve(rootDir, "..");
+const buildId = String(Date.now());
 
 export default defineConfig({
   base: "./",
@@ -17,6 +18,7 @@ export default defineConfig({
   define: {
     "process.env": JSON.stringify({ NODE_ENV: "production" }),
     __DEV__: "false",
+    __DEMO_BUILD_ID__: JSON.stringify(buildId),
     global: "globalThis",
   },
   resolve: {

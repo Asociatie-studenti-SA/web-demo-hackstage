@@ -1,5 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
 
+declare const __DEMO_BUILD_ID__: string;
+const BUILD_ID = typeof __DEMO_BUILD_ID__ === "string" ? __DEMO_BUILD_ID__ : "live";
+
 type PortalSurface = "mobile" | "studio" | "demo" | "ops";
 type DevicePreset = "iphone" | "android";
 
@@ -391,7 +394,7 @@ export function PortalApp(): React.ReactElement {
             >
               Role: {kdsRoleActive ? "wbt_ops" : "attendee"}
             </button>
-            <a className="chip-btn" href="./mobile.html" target="_blank" rel="noreferrer">
+            <a className="chip-btn" href={`./mobile.html?v=${BUILD_ID}`} target="_blank" rel="noreferrer">
               Fullscreen Mobile ↗
             </a>
           </div>
@@ -400,7 +403,7 @@ export function PortalApp(): React.ReactElement {
             <iframe
               ref={mobileFrameRef}
               title="StageBuddy Mobile Preview"
-              src="./mobile.html"
+              src={`./mobile.html?v=${BUILD_ID}`}
               style={{ width: "100%", flex: 1, minHeight: 560, border: 0, borderRadius: 16 }}
             />
           ) : (
@@ -408,7 +411,7 @@ export function PortalApp(): React.ReactElement {
               <iframe
                 ref={mobileFrameRef}
                 title="StageBuddy Mobile Preview"
-                src="./mobile.html"
+                src={`./mobile.html?v=${BUILD_ID}`}
                 className="phone-screen"
                 style={{ width: frameDims.width, height: frameDims.height }}
               />
@@ -419,7 +422,7 @@ export function PortalApp(): React.ReactElement {
         <iframe
           ref={studioFrameRef}
           title="StageBuddy Studio Web"
-          src={`./studio.html#/${surface === "mobile" ? "studio" : surface}`}
+          src={`./studio.html?v=${BUILD_ID}#/${surface === "mobile" ? "studio" : surface}`}
           className="studio-frame"
           style={{ display: surface === "mobile" ? "none" : "block" }}
         />
