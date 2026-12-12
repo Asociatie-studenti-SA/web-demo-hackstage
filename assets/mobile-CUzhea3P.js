@@ -1,1 +1,1 @@
-﻿import "./mobile-DYwG2_ez.js";
+﻿import "./mobile-JKI5BPa_.js";

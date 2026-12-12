@@ -172,6 +172,10 @@ Ce s-a făcut:
   - Eliminate complet casetele mov `VENUE_ZONES` (`projectZoneRect` șters) și
     ascuns stratul de ceață când `Storm Mode` este oprit, pentru vizibilitate
     completă a hărții Nibiru.
+  - Setat `pointerEvents="none"` pe stratul Z-0 `basemap` și activat
+    `onStartShouldSetPanResponder` + `onMoveShouldSetPanResponderCapture` în
+    `map.tsx` (plus `draggable={false}` / `user-drag: none` în `expo-image`)
+    astfel încât mouse-ul să deplaseze harta, nu imaginea nativă a browserului.
 
 --------------------------------------------------------------------------------
 FIX 8: LIGHT SHOW STRICT ALB-NEGRU (SIMULARE BLITZ CAMERĂ)
