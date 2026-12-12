@@ -1,0 +1,24 @@
+{
+  "name": "@stagebuddy/web-demo",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Non-invasive static browser demo wrapper for StageBuddy (HackStage 2026) mobile + studio-web",
+  "scripts": {
+    "dev": "vite --port 4173",
+    "build": "vite build",
+    "preview": "vite preview --port 4173 --strictPort"
+  },
+  "dependencies": {
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-native-web": "0.21.4"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "typescript": "~5.9.3",
+    "vite": "^8.4.2"
+  }
+}

@@ -1,0 +1,254 @@
+================================================================================
+STAGEBUDDY (HACKSTAGE 2026) — BUGS & INCOMPATIBILITIES AUDIT REPORT
+================================================================================
+Source Repository : https://github.com/Asociatie-studenti-SA/HackStage (HEAD main)
+Web Demo Port     : https://github.com/Asociatie-studenti-SA/web-demo-hackstage
+Audit Date        : 2026-12-12
+Policy            : Upstream source files (apps/, packages/, services/, supabase/,
+                    scripts/, tests/) were left 100% unmodified (`git diff` = 0 bytes).
+
+--------------------------------------------------------------------------------
+1. EXECUTIVE SUMMARY & BASELINE TEST VERIFICATION
+--------------------------------------------------------------------------------
+All existing upstream offline test suites pass against the deterministic sandbox:
+  - Invariant checker (`node scripts/check-invariants.mjs`)       : PASS (6 invariants)
+  - Full Node suite (`node --test` across shared, supabase,
+    mobile, studio-web, and e2e)                                  : PASS (683/683 tests, 155 suites)
+  - Python AI Worker (`python -m unittest discover ...`)          : PASS (92 tests OK)
+
+However, auditing the live codebase and running the unmodified apps in a real
+browser exposed:
+  (A) Real runtime, UI, crypto, and live-mode bugs in the upstream monorepo.
+  (B) Cross-workspace dependency, TypeScript, and Expo config incompatibilities.
+  (C) Web / Static GitHub Pages hosting incompatibilities cleanly bridged by the
+      non-invasive `web-demo/` wrapper without altering upstream code.
+
+--------------------------------------------------------------------------------
+2. ORIGINAL CODE & RUNTIME BUGS (UPSTREAM HACKSTAGE REPO)
+--------------------------------------------------------------------------------
+
+### 2.1 `apps/mobile` (React Native / Expo Router)
+
+[HIGH] 1. `Hartă` (`MapScreen`) renders stub views, stacks Z-5 pins at (0,0), and ignores AppState
+  - File(s): `apps/mobile/app/(tabs)/map.tsx:55, 68-76, 94-95, 109-112, 118-200, 309-354`
+  - Root Cause:
+    1) `MapScreen` accepts `locale`, `themeMode`, `enabledTiers`, `friends`, and
+       `unlockedCells` as component props instead of reading `useAppState()`,
+       `useFriendsStore()`, or `useLocalSearchParams()`. Expo Router renders tab
+       routes with zero props, so theme/locale changes in Setări never apply, and
+       deep-link `?poi=medical` (pushed by `FoodScreen.tsx:357`) is ignored.
+    2) `const DEMO_SIMULATOR_ENABLED = false` is hardcoded at line 55, ignoring
+       `useSettingsStore().demoWalkEnabled` unlocked via 5x version tap.
+    3) `basemap`, `zonePolygons`, `traseuRoute`, and `fogMist` render plain `<View>`
+       placeholders (`zonePolygon`, `friendPin`, and `safetyPin` have `position: "absolute"`
+       with NO `left`/`top` coordinates). In browser/RNW execution, all 5 safety pins
+       (`Medical`, `WC`, `Info`, `Apă`, `Ieșire`) pile up at `(0,0)` behind the `Hartă`
+       title (`ELEMENT_OCCLUDED`), and `bottomCard` (`bottom: 24`) is occluded by the
+       floating bottom pill dock (`Acasă` tab intercepts clicks on `Mod furtună oprit`).
+    4) `friendsButton` (line 182) is a `<Text>` with `accessibilityRole="button"` but no
+       `onPress` handler (never opens `/friends`), `<TextInput>` search is uncontrolled,
+       and `filterChip` items are non-interactive `<View>`s.
+    5) `buildShareCard(...)` return value (lines 109-112) is discarded.
+
+[HIGH] 2. Food QR vs Vendor KDS Cryptographic Mismatch (FNV-1a vs Ed25519)
+  - File(s): `apps/mobile/src/features/food/sandboxApi.ts:260-304` vs
+             `apps/mobile/src/features/vendor/kdsEngine.ts:7` &
+             `apps/mobile/src/features/vendor/sandboxKey.ts:9-10`
+  - Root Cause: `FoodSandboxStore` signs offline White Island QR payloads using
+    non-cryptographic FNV-1a (`simpleHashBytes`), while `VendorScanScreen` / `kdsEngine.ts`
+    verifies payloads with Ed25519 against `KDS_SANDBOX_PUBKEY_HEX`. Any QR generated
+    by the mobile Food sandbox fails Vendor KDS verification with `INVALID_SIGNATURE`.
+
+[HIGH] 3. Unreachable `/vendor-scan` KDS Role Guard
+  - File(s): `apps/mobile/app/vendor-scan.tsx:26`,
+             `apps/mobile/src/features/vendor/kdsEngine.ts:27`,
+             `packages/shared/src/contracts/model.ts:15`,
+             `apps/mobile/src/state/appStateStore.mjs:18`
+  - Root Cause: `KDS_ALLOWED_ROLES` expects `["vendor", "wbt_ops", "admin"]`, yet
+    `APP_ROLES` in `packages/shared/src/contracts/model.ts:15` is
+    `["attendee", "artist_manager", "wbt_ops", "admin"]` (`"vendor"` does not exist),
+    and `appStateStore.mjs` / `ticketValidation.mjs` hardcode `app_role: "attendee"`.
+    In a default session `/vendor-scan` always redirects immediately to `"/"`.
+    (In `web-demo/`, a non-invasive portal role toggle hydrates `wbt_ops` into storage
+    so judges can inspect `VendorScanScreen` without editing upstream files.)
+
+[MEDIUM] 4. Split User Profile & Notification Stores (`AppStateContext` vs `settings/api.ts`)
+  - File(s): `apps/mobile/src/state/appStateStore.mjs:9,22-31,48-146` vs
+             `apps/mobile/src/features/settings/api.ts:10-202` vs
+             `apps/mobile/src/features/settings/useSettingsStore.ts:26-30,72-154`
+  - Root Cause: `appStateStore.mjs` seeds `"Ioana Marin"` (`@ioana.festival`, `IM`, 5
+    notifications with `/stage`), while `settings/api.ts` seeds `"Ioana Popescu"`
+    (`ioana.dance`, `IO`, 8 notifications with `/(tabs)/stage`). Profile edits update
+    module-local `profileOverride` and never sync back to `AppStateContext.userProfile`.
+    `notificationsFilter.ts:241-257` also leaves `"/(tabs)/stage"` unnormalized.
+
+[MEDIUM] 5. Ephemeral Friends State & Contradictory GDPR Pin Visibility Rules
+  - File(s): `apps/mobile/src/features/friends/useFriendsStore.ts:38-54`,
+             `apps/mobile/src/features/friends/friendsStore.mjs:199-206` vs
+             `apps/mobile/src/features/map/friendPins.ts:6-8`
+  - Root Cause: `useFriendsStore` holds local `useState`, resetting friendship changes
+    when `/friends` closes and never sharing pins with `MapScreen`. Furthermore,
+    `friendsStore.mjs` hides all friend pins unless `viewerSharesLocation === true`,
+    contradicting `map/friendPins.ts` which states turning off viewer sharing never hides friends.
+
+[MEDIUM] 6. Video Tab Deep-Link Gaps, Late-Bound `useVideoPlayer`, and Uncaught Async Calls
+  - File(s): `apps/mobile/app/(tabs)/index.tsx:48-53, 106-113, 253-293, 392-428`,
+             `apps/mobile/src/features/video/ExportHookSheet.tsx:116-135`,
+             `apps/mobile/src/features/stage/CameraModal.tsx:29-33`,
+             `apps/mobile/src/features/video/FeedScreen.tsx:168-173`,
+             `apps/mobile/src/features/video/S7Bridge.tsx:315-420`,
+             `apps/mobile/src/features/ranks/sandboxApi.ts:68` vs `video/sandboxApi.ts:222`
+  - Root Cause:
+    - `index.tsx` ignores `video_id` from `RanksContainer` (plus `"vid_ioana_01"` vs
+      `"vid-ioana-01"` ID mismatch) and ignores `brand_handle`/`hashtags`/`audio_tier`
+      from `PartnersScreen`; `segment=feed` does not switch back from `"create"`.
+    - `setProcessingStepIndex(2); setProcessingStepIndex(null);` immediately overwrites
+      step 2 synchronously.
+    - `ExportHookSheet.tsx` and `CameraModal.tsx` initialize `useVideoPlayer("", ...)`
+      while closed and never call `player.replace(...)` when a draft/camera is selected.
+    - `FeedScreen.tsx:168` passes an `.mp4` URI to `expo-image`'s `<Image>`.
+    - `video/S7Bridge.tsx` fallback `JitTicketSheetModal` omits the `parentalConsentToken`
+      input needed for `<16` users.
+
+[MEDIUM] 7. Stage, Food, Partners & Ranks Runtime Edge Cases
+  - `stage/sandboxApi.ts:121`: hardcodes `ticketLinked: true` instead of reading
+    `AppStateContext`; `StageScreen.tsx:134,145` leaves `onOpenArtist` as a no-op and
+    deep-links `"stagebuddy://stage/tracks"` (no matching route).
+  - `RanksContainer.tsx:122-167` + `AppStateContext.tsx:253`: `loadBoard` calls
+    `addNotification` inside a `[activeWindow, appState]` effect, triggering a double-load
+    when `AppStateContext` recreates its memoized `value`.
+  - `FoodScreen.tsx:271-275,292,302,319,363`: swallows errors or lacks `try/catch` on
+    cart/checkout/safety API calls; `WellnessCheckCard` seeded order is 55m old vs 6h delay.
+  - `PartnersScreen.tsx:150,171-198`: `claimCampaign` / `toggleBookmark` lack `try/catch`;
+    guest `usr_stagebuddy_guest` (450 YouTube followers) throws uncaught `PartnersApiError`
+    when claiming higher-tier campaigns; line 192 checks `ticket_id` without `is_adult_18_plus`.
+  - `VendorScanScreen.tsx:53`: `useMemo` recreates `openKdsNonceStore()` & `KdsController`
+    on `locale` changes, resetting active scan lock state; `Lanternă` text sits tight against
+    the 56pt circular border.
+
+[LOW] 8. `packages/shared` Map Duplication & Contract Drift
+  - File(s): `apps/mobile/src/features/map/{venue.ts,fogEngine.ts,routing.ts}` vs
+             `packages/shared/src/map/*`; `video/sandboxApi.ts:49-50` vs `contracts/model.ts`
+  - Root Cause: Mobile map duplicates shared map logic with drifted POI IDs (`"water"` vs
+    `"apa"`, `"poi-medical"` vs `"medical-post"`), and `VideoTemplate.preview_poster_url`
+    is missing from the shared `VideoTemplate` contract.
+
+### 2.2 `apps/studio-web` (Next.js 16)
+
+[HIGH] 9. Live-Mode Error Fallthrough Silently Overwrites Live State With Sandbox Data
+  - File(s): `apps/studio-web/src/components/SwipeDeckWorkspace.tsx:143-275`,
+             `apps/studio-web/src/lib/studioApi.ts:287-368`
+  - Root Cause: Non-OK HTTP responses (403/404/409/422/500) in `SwipeDeckWorkspace`
+    fall through into `executeSandboxSwipe` / `executeSandboxUndo` / `resetSandboxStore`,
+    silently replacing live backend state with sandbox data. In `studioApi.ts`, failed
+    Supabase `PATCH` requests fall back to `executeSandboxSwipe` and `direction === "up"`
+    fetches live videos twice.
+
+[HIGH] 10. Unauthenticated Studio Role Switching & Ops Gate Bypass in Live Mode
+  - File(s): `apps/studio-web/src/components/SwipeDeckWorkspace.tsx:350-369`,
+             `apps/studio-web/app/api/studio/{queue,swipe}/route.ts`,
+             `apps/studio-web/src/components/OpsConsole.tsx:193-271, 436-442`
+  - Root Cause:
+    - `/studio` API routes trust client-supplied `x-stagebuddy-role` / `?role=` even in
+      `live` mode (unlike `opsAuth.ts`), and `undo`/`requeue` invoke sandbox helpers in live mode.
+    - `OpsConsole.tsx` renders an active `WBT Ops` button inside `ops-role-gate` even when
+      `roleSwitcherEnabled === false`, makes zero calls to `/api/ops`, and its reset button
+      replaces live data with mock sandbox state while retaining `mode: "live"`.
+
+[MEDIUM] 11. `mapLiveEscrowRow` Fails Closed on Non-Existent Postgres Columns
+  - File(s): `apps/studio-web/src/lib/opsStore.ts:1377-1446` vs
+             `supabase/migrations/20261212600000_tier6_partners_and_escrow.sql:311-330`
+  - Root Cause: Requires `disclosure_ok`, `dsa_age_verified`, `cna116_notice_required`,
+    and `greenwashing_detected` columns that do not exist in `campaign_escrow_ledger`.
+  - Also `swipeEngine.ts:420-428` leaves `last_edit_response` populated after undo, and
+    `qrSvg.ts:31-67` renders a non-scannable FNV-hash visual placeholder QR.
+
+### 2.3 `supabase/functions` & `services/ai-worker`
+
+[HIGH] 12. Live Supabase Schema Mismatches Across Tier 3, 4, 5, and 6 Adapters & Workers
+  - `brand-campaigns/supabase-adapter.ts` vs `20261212600000`: queries `is_active`,
+    `is_alcohol`, `budget_remaining_bani`, `creator_verifications.status`, `campaign_claims.status`,
+    `campaign_escrow_ledger.t0_locked_at` instead of `status = 'ACTIVE'`, `is_alcohol_content`,
+    `verification_status`, `claim_status`, `escrow_status`, `recorded_at`, etc.
+  - `food-menu/supabase-adapter.ts`: trusts unverified `x-user-id`/`x-age-tier` headers,
+    writes non-UUID `ord-<hash>` into `uuid` primary key `food_orders.id`, omits
+    `food_order_items` rows, and skips atomic `debit_wristband_for_order` RPC.
+  - `stage-schedule/supabase-adapter.ts`: trusts `x-user-id`/`x-ticket-linked` headers,
+    uses `direction` instead of `sentiment`, `start_at_utc` instead of `set_starts_at`, and
+    omits required `organizer_tenant_id`/`ticket_id` on `ticket_refund_requests`.
+  - `food-menu/backend.ts:53` & `stage-schedule/backend.ts:52`: instantiate fresh sandbox
+    stores per request (breaking multi-step order -> QR redeem in standalone mode).
+  - `venue-bundle/supabase-adapter.ts:9-10`: imports `../../../packages/shared/src/map/*`
+    outside `supabase/functions/`, breaking isolated `supabase functions deploy`.
+  - `services/ai-worker/stage_worker/{vote_drainer.py, rank_scheduler.py}`: Supabase sinks
+    target mismatched column names (`vote_value`, `window`, `clip_id`) vs SQL migrations.
+  - `services/ai-worker/agent2/renderer.py:382,404` & `modal_app.py:145-160`: Modal image
+    does not mount `luts/*.cube` or stage remote R2/Supabase media locally before FFmpeg.
+
+--------------------------------------------------------------------------------
+3. CROSS-WORKSPACE & TOOLCHAIN INCOMPATIBILITIES
+--------------------------------------------------------------------------------
+1. TypeScript Major-Version Mismatch:
+   - `packages/shared/package.json:28` specifies `"typescript": "^7.0.2"` (preview/7.x),
+     while `apps/mobile/package.json:74` uses `"~5.9.3"` and `apps/studio-web/package.json:23`
+     uses `"^5.9.3"`.
+2. Missing Root Monorepo Workspaces:
+   - Root `package.json` omits `"workspaces"`, and `apps/mobile` bypasses `@stagebuddy/shared`
+     exports via 4-level relative imports (`../../../../packages/shared/src/...`) wired
+     through `apps/mobile/metro.config.js`.
+3. React Version Drift:
+   - `apps/mobile/package.json:51` pins `"react": "19.3.0"` vs `apps/studio-web/package.json:18`
+     (`"19.3.1"`).
+4. Unused / Unconfigured Native Dependencies & Missing Web Platform Setup (`apps/mobile`):
+   - `apps/mobile/package.json` lacks `react-native-web` and `react-dom`, and `app.json`
+     defines `ios` and `android` blocks with no `web` block.
+   - `react-native-vision-camera` (`5.2.5`) is imported by `CaptureCameraModal.tsx` and
+     `VendorScanScreen.tsx` but omitted from `app.json` `expo.plugins`.
+   - Over 20 declared native/helper packages (`@maplibre/maplibre-react-native`,
+     `@shopify/react-native-skia`, `@stripe/stripe-react-native`, `react-native-mmkv`,
+     `react-native-nitro-image`, `react-native-nitro-modules`, `react-native-torch-nitro`,
+     `react-native-compressor`, `react-native-gesture-handler`, `react-native-screens`,
+     `react-native-view-shot`, `react-native-webview`, `react-native-worklets`,
+     `expo-location`, `expo-notifications`, `expo-audio`, `expo-font`, `tus-js-client`)
+     are declared in `package.json` / `app.json` but never imported in `app/` or `src/`.
+5. Python Packaging Gap:
+   - `services/ai-worker/pyproject.toml:19-21` includes only `["agent1*", "agent2*"]`,
+     omitting `stage_worker*` and `safety_escrow_worker*` (only works from repo root via
+     `sys.path` prepend in `app.py` and `modal_app.py`).
+6. Windows PowerShell `ExecutionPolicy` + Node ESM Warning:
+   - Running `npm`/`npx` in PowerShell 5.1 fails on `npm.ps1` unless invoked as `npm.cmd`.
+   - Running `apps/mobile/tests/*.test.ts` prints `MODULE_TYPELESS_PACKAGE_JSON` warnings
+     because `apps/mobile/package.json` omits `"type": "module"`.
+
+--------------------------------------------------------------------------------
+4. WEB & GITHUB PAGES PORTING INCOMPATIBILITIES (SOLVED IN `web-demo/`)
+--------------------------------------------------------------------------------
+1. `apps/studio-web` Static Export Blockers:
+   - `next.config.mjs` lacks `output: "export"`, `basePath`, and `images: { unoptimized: true }`.
+   - All 4 App Router pages export `dynamic = "force-dynamic"` and `app/ops/page.tsx` calls
+     `headers()` from `next/headers`.
+   - 7 Route Handlers (`app/api/**`, `app/v1/**`) and `SwipeDeckWorkspace.tsx` root-relative
+     `/api/studio/*` calls cannot run on static GitHub Pages.
+   - `sandboxStore.ts:425` reads `process.env.NEXT_PUBLIC_ANDROID_APK_URL` at module load;
+     `opsAuth.ts` imports `node:crypto`.
+   -> Non-Invasive Solution (`web-demo/`): `studio-host/main.tsx` mounts the unmodified
+      `SwipeDeckWorkspace`, `DemoJudgeMirror`, and `OpsConsole` directly under Vite with
+      `next/link` hash-routed, `process.env` defined, and `studio-fetch-shim.ts` intercepting
+      `/api/*` requests in-browser via the real `studioApi.ts` / `opsStore.ts` logic (0 404s).
+
+2. `apps/mobile` Browser / Vite Blockers:
+   - `apps/mobile/tsconfig.json` extends `"expo/tsconfig.base"` which fails Vite 8 Oxc
+     transforms when `apps/mobile/node_modules` is absent.
+   - Imports 23 native/Expo packages (`expo-router`, `expo-video`, `expo-image`,
+     `expo-linear-gradient`, `react-native-reanimated`, `react-native-svg`,
+     `react-native-vision-camera`, `@shopify/flash-list`, `expo-secure-store`, `expo-sqlite`,
+     `expo-haptics`, `expo-brightness`, `expo-clipboard`, `expo-file-system`,
+     `expo-image-picker`, `expo-image-manipulator`, `expo-sharing`, `expo-linking`, etc.).
+   - Hardcodes unreachable placeholder media URLs (`https://cdn.stagebuddy.ro/...`,
+     `https://r2.stagebuddy.ro/...`, `stagebuddy://...`) that would cause console 404s.
+   -> Non-Invasive Solution (`web-demo/`): `vite.config.ts` binds `tsconfig` to
+      `web-demo/tsconfig.json`, aliases `react-native` to `react-native-web@0.21.4` and all
+      Expo/RN native packages to `web-demo/src/shims/*`, synthesizes zero-network-error
+      festival poster/video previews, and hosts `mobile.html` inside an isolated `390x844` /
+      `360x800` phone frame with `Fit Screen` scaling and `base: "./"` for GitHub Pages.
+================================================================================
