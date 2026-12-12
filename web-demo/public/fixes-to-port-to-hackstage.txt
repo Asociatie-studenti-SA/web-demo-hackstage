@@ -4,7 +4,7 @@ STAGEBUDDY — LISTA FIXURILOR DE PORTAT ULTERIOR IN REPO-UL ORIGINAL HACKSTAGE
 Repo Demo        : https://github.com/Asociatie-studenti-SA/web-demo-hackstage
 Repo Original    : https://github.com/Asociatie-studenti-SA/HackStage (neatins)
 Data             : 2026-12-13
-Teste verificate : check-invariants OK (6/6), Node 701/701 pass (shared 199 + supabase 277 + apps/e2e 225), Python 92/92 pass
+Teste verificate : check-invariants OK (6/6), Node 702/702 pass (shared 199 + supabase 277 + apps/e2e 226), Python 92/92 pass
 
 Acest fișier documentează toate modificările aplicate în `web-demo-hackstage`
 (exclusiv în acest repo), astfel încât să poată fi aplicate curat și în
@@ -347,6 +347,20 @@ Ce s-a schimbat:
   - Standurile demo (`Dragon Wok`, `Mici de Costinești`, `Nibiru Tacos`, `Nibiru Green Bowl`, `Sea Gyros`) au fost înlocuite cu brandurile reale NIBIRU 2026 (`KFC`, `LaProvincia`, `Taco Bell`, `Splendid Chicken`, `Takis`) și meniuri reale (`Bucket 15 Hot Wings`, `Zinger Burger`, `Crunchwrap Supreme`, `4 Buffalo Chicken Tenders`, `Takis Fuego` etc.).
   - Fiecare card de vendor afișează logo-ul oficial PNG prin `expo-image` pe plăci tematice (`logoPlates`: alb pentru logo-uri color, prună `#4A2552` pentru logo-ul alb `LaProvincia`, lizibile și în Dark Mode).
   - Filtrele de bucătărie devin `% Oferte | Pui | Mexican | Tradițional | Snacks` (`oferte | pui | mexican | traditional | snacks`), cu migrare SQL (`food_vendors_cuisine_check`) și store Supabase aliniate (păstrând TVA dual 11%/21%, lock 18+ alcool/energizante și Load Shedding >= 35 min pe `LaProvincia`).
+
+--------------------------------------------------------------------------------
+FIX 18: PR #5 (`feat/map-fog-texture-manual-walk`) — CEAȚĂ OBSIDIAN 0.95, SĂGEȚI MANUALE JOS-STÂNGA & ROL VIZITATOR IMPLICIT
+--------------------------------------------------------------------------------
+Fișiere modificate:
+  - `apps/mobile/app/(tabs)/map.tsx`, `apps/mobile/src/features/map/{fogOverlayState.ts,i18n.ts,tokensAdapter.ts}`
+  - `apps/mobile/tests/map-screen.test.ts`
+  - `web-demo/src/mobile-host/main.tsx`, `web-demo/src/portal/PortalApp.tsx`
+
+Ce s-a schimbat + polish aplicat la review:
+  - Ceața Z-3 devine obsidian închis (`THEME_TOKENS.night_oled.bg.canvas`, opacitate `0.95`) pe toate temele.
+  - Eliminat mersul simulat automat (`Simulează mers`) și eticheta/caseta `Plimbare`; rămân doar săgețile manuale `▲ ◀ ▶ ▼` ancorate jos-stânga deasupra cardului (`8px` peste `bottomCardHeight`), albe cu umbră întunecată, iar `Resetează ceața` trece în rândul de acțiuni de jos.
+  - Vizita nouă pornește implicit cu rol `attendee` (vizitator) chiar dacă în `localStorage` a rămas `wbt_ops`; rolul selectat în portal se reține exclusiv în `sessionStorage` pentru tab-ul curent.
+  - Fix 18a (`map.tsx`): schimbat `resetFogBtn` `borderColor` din `controlHairline` în `controlInputBorder` pentru lizibilitate egală pe Dark Mode (`Night OLED`).
 
 --------------------------------------------------------------------------------
 CUM SE PORTĂ ÎNAPOI ÎN REPO-UL `HackStage`
