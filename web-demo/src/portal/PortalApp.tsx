@@ -61,7 +61,9 @@ export function PortalApp(): React.ReactElement {
       ? { width: window.innerWidth, height: window.innerHeight }
       : { width: 1280, height: 900 },
   );
-  const isCompactViewport = viewportDims.width <= 520;
+  const isCompactViewport = viewportDims.width <= 640;
+  // Phone layout: one slim bar + a menu panel, app fills the rest of the screen.
+  const [menuOpen, setMenuOpen] = useState(false);
 
   const mobileFrameRef = useRef<HTMLIFrameElement>(null);
   const studioFrameRef = useRef<HTMLIFrameElement>(null);
@@ -95,6 +97,7 @@ export function PortalApp(): React.ReactElement {
   }, []);
 
   const selectSurface = (next: PortalSurface) => {
+    setMenuOpen(false);
     setSurface(next);
     window.history.replaceState(null, "", `#${next}`);
     if (next !== "mobile" && studioFrameRef.current?.contentWindow) {
@@ -106,6 +109,7 @@ export function PortalApp(): React.ReactElement {
   };
 
   const navigateMobile = (shortcut: (typeof MOBILE_SHORTCUTS)[number]) => {
+    setMenuOpen(false);
     if (shortcut.kind === "kds") {
       setKdsRoleActive(true);
       mobileFrameRef.current?.contentWindow?.postMessage(
@@ -301,6 +305,74 @@ export function PortalApp(): React.ReactElement {
           border: 0;
           display: block;
         }
+        .portal-menu-btn {
+          display: none;
+          border: 1px solid rgba(255, 255, 255, 0.18);
+          background: rgba(255, 255, 255, 0.08);
+          color: #FFFFFF;
+          border-radius: 10px;
+          width: 38px;
+          height: 38px;
+          font-size: 18px;
+          line-height: 1;
+          cursor: pointer;
+        }
+        .portal-menu-title {
+          width: 100%;
+          font-size: 10px;
+          font-weight: 700;
+          letter-spacing: 0.06em;
+          text-transform: uppercase;
+          color: rgba(255, 255, 255, 0.6);
+          margin-top: 4px;
+        }
+        @media (max-width: 640px) {
+          html, body, #root { height: 100dvh; }
+          .portal-root { height: 100dvh; }
+          .portal-bar {
+            position: relative;
+            flex-wrap: nowrap;
+            padding: 8px 12px;
+            padding-top: max(8px, env(safe-area-inset-top));
+          }
+          .portal-mark { width: 30px; height: 30px; font-size: 12px; }
+          .portal-sub { display: none; }
+          .portal-title { font-size: 13px; }
+          .portal-menu-btn { display: inline-flex; align-items: center; justify-content: center; }
+          .portal-menu {
+            display: none;
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            max-height: calc(100dvh - 60px);
+            overflow-y: auto;
+            background: #252A4A;
+            padding: 6px 12px 14px;
+            flex-direction: column;
+            gap: 8px;
+            box-shadow: 0 18px 40px rgba(17, 24, 39, 0.45);
+          }
+          .portal-menu.open { display: flex; }
+          .portal-menu .portal-tab { padding: 8px 12px; font-size: 13px; }
+          .portal-menu .chip-btn {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: rgba(255, 255, 255, 0.14);
+            color: #FFFFFF;
+            padding: 7px 12px;
+            font-size: 12px;
+          }
+          .portal-menu .chip-btn.active {
+            background: linear-gradient(135deg, #9428AA, #A82291);
+            border-color: transparent;
+          }
+          .mobile-workspace { padding: 0; gap: 0; overflow: hidden; }
+          .mobile-toolbar.desktop-only { display: none; }
+        }
+        @media (min-width: 641px) {
+          .portal-menu { display: contents; }
+          .portal-menu-title, .portal-menu .mobile-only { display: none; }
+        }
         .studio-frame {
           width: 100%;
           height: 100%;
@@ -319,6 +391,18 @@ export function PortalApp(): React.ReactElement {
           </div>
         </div>
 
+        <button
+          type="button"
+          className="portal-menu-btn"
+          aria-label="Meniu"
+          aria-expanded={menuOpen}
+          onClick={() => setMenuOpen((v) => !v)}
+        >
+          {menuOpen ? "✕" : "☰"}
+        </button>
+
+        <div className={`portal-menu ${menuOpen ? "open" : ""}`}>
+        <div className="portal-menu-title">Secțiuni</div>
         <nav className="portal-tabs" aria-label="Demo surfaces">
           {SURFACE_OPTIONS.map((opt) => (
             <button
@@ -333,6 +417,7 @@ export function PortalApp(): React.ReactElement {
           ))}
         </nav>
 
+        <div className="portal-menu-title">Documente</div>
         <div className="portal-links">
           <a className="portal-link" href="./fixes-to-port-to-hackstage.txt" target="_blank" rel="noreferrer">
             Fixes List (.txt)
@@ -352,6 +437,32 @@ export function PortalApp(): React.ReactElement {
             Upstream Repo
           </a>
         </div>
+
+        {isCompactViewport && surface === "mobile" ? (
+          <>
+            <div className="portal-menu-title">Ecrane aplicație</div>
+            <div className="portal-links mobile-only">
+              {MOBILE_SHORTCUTS.map((sc) => (
+                <button
+                  key={sc.href}
+                  type="button"
+                  className={`chip-btn ${mobileRoute === sc.href ? "active" : ""}`}
+                  onClick={() => navigateMobile(sc)}
+                >
+                  {sc.label}
+                </button>
+              ))}
+              <button
+                type="button"
+                className={`chip-btn ${kdsRoleActive ? "active" : ""}`}
+                onClick={toggleKdsDemoRole}
+              >
+                Role: {kdsRoleActive ? "wbt_ops" : "attendee"}
+              </button>
+            </div>
+          </>
+        ) : null}
+        </div>
       </header>
 
       <main className="portal-stage">
@@ -359,7 +470,7 @@ export function PortalApp(): React.ReactElement {
           className="mobile-workspace"
           style={{ display: surface === "mobile" ? "flex" : "none" }}
         >
-          <div className="mobile-toolbar">
+          <div className="mobile-toolbar desktop-only">
             {MOBILE_SHORTCUTS.map((sc) => {
               const isCurrent = mobileRoute === sc.href;
               return (
@@ -412,7 +523,7 @@ export function PortalApp(): React.ReactElement {
               ref={mobileFrameRef}
               title="StageBuddy Mobile Preview"
               src={`./mobile.html?v=${BUILD_ID}`}
-              style={{ width: "100%", flex: 1, minHeight: 560, border: 0, borderRadius: 16 }}
+              style={{ width: "100%", flex: 1, minHeight: 0, border: 0, display: "block" }}
             />
           ) : (
             <div className="phone-shell" style={{ zoom: phoneZoom } as React.CSSProperties}>
