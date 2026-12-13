@@ -118,7 +118,7 @@ export function createSeedTemplates(): readonly SandboxVideoTemplate[] {
       trend_id: "trend-squad-01",
       trend_rank: 1,
       category: "prietenie",
-      title_i18n: { ro: "Squad la festival", en: "Festival Squad" },
+      title_i18n: { ro: "Fit Check", en: "Fit Check" },
       target_age_range: "20–34 ani",
       theme_i18n: {
         ro: "Prietenie, distracție în festival",
@@ -143,7 +143,7 @@ export function createSeedTemplates(): readonly SandboxVideoTemplate[] {
       trend_id: "trend-dans-02",
       trend_rank: 2,
       category: "dans",
-      title_i18n: { ro: "Dans pe refren", en: "Chorus Drop Dance" },
+      title_i18n: { ro: "Renegade", en: "Renegade" },
       target_age_range: "16–25 ani",
       theme_i18n: {
         ro: "Dans, muzică live, bună dispoziție",
@@ -168,7 +168,7 @@ export function createSeedTemplates(): readonly SandboxVideoTemplate[] {
       trend_id: "trend-mancare-03",
       trend_rank: 3,
       category: "mancare",
-      title_i18n: { ro: "Gustări la apus", en: "Sunset Street Food" },
+      title_i18n: { ro: "What I Eat in a Day", en: "What I Eat in a Day" },
       target_age_range: "18–30 ani",
       theme_i18n: {
         ro: "Mâncare, vibe de seară la Costinești",
@@ -193,7 +193,7 @@ export function createSeedTemplates(): readonly SandboxVideoTemplate[] {
       trend_id: "trend-noapte-04",
       trend_rank: 4,
       category: "noapte",
-      title_i18n: { ro: "Noaptea la Main Stage", en: "Main Stage Night" },
+      title_i18n: { ro: "POV: Main Stage", en: "POV: Main Stage" },
       target_age_range: "18–35 ani",
       theme_i18n: {
         ro: "Noapte, lasere, drop pe beat",

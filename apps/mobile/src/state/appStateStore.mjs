@@ -56,8 +56,8 @@ export function createInitialNotifications(userId = DEFAULT_USER_ID) {
         en: "Clip passed 10K views",
       },
       body_i18n: {
-        ro: "Montajul tău pe template-ul Squad la festival a depășit 10.000 de vizualizări.",
-        en: "Your edit on Squad at the festival crossed 10,000 views.",
+        ro: "Montajul tău pe template-ul Fit Check a depășit 10.000 de vizualizări.",
+        en: "Your edit on Fit Check crossed 10,000 views.",
       },
       icon_type: "video",
       accent_token: "brand.orchidText",

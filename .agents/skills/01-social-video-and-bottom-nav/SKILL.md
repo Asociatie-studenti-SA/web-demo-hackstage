@@ -38,7 +38,7 @@ PAGE 8: ACASĂ -> FEED (#3B1945->#260F2E)  PAGE 9: ACASĂ -> CREEAZĂ CLIP (#FFF
 |                                  |     | Alege un template și generează...|
 |                           ( IO ) |     | [Toate][Prietenie][Dans][Mâncare]|
 |              ▶            ( +  ) |     | +------------------------------+ |
-|                           ( ♥  ) |     | | +--------+ Squad la festival | |
+|                           ( ♥  ) |     | | +--------+ Fit Check         | |
 |                           12,4K  |     | | |#1 trend| Folosit 12,4K ori | |
 |                           ( 💬 ) |     | | |   ▶    | DETALII (#F4F3F8) | |
 |                            342   |     | | |        | Target: 20-34 ani | |

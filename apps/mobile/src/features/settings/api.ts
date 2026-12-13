@@ -43,8 +43,8 @@ export function createSeedNotifications(referenceDate: Date = new Date()): Notif
         en: "Cut ready. Drop synced.",
       },
       body_i18n: {
-        ro: "Template: Squad la festival · gata de export",
-        en: "Template: Festival squad · ready to export",
+        ro: "Template: Fit Check · gata de export",
+        en: "Template: Fit Check · ready to export",
       },
       icon_type: "video",
       accent_token: "orchidStart",
